@@ -410,46 +410,53 @@
     <div class="stat-item">Completion: <span class="stat-value stat-highlight" id="stat-rate">0%</span></div>
   </div>
 
+	<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+	<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <script>
     /* =========================================
        SECTION: STATE MANAGEMENT
        ========================================= */
-    const STORAGE_KEY = 'Tow_board_v1';
+	   
+	const firebaseConfig = {
+	  apiKey: "AIzaSyB_3I3YeSG3pmduG63j_xlUBmxWvHrdV0E",
+	  authDomain: "personal-tow-board.firebaseapp.com",
+	  databaseURL: "https://personal-tow-board-default-rtdb.asia-southeast1.firebasedatabase.app",
+	  projectId: "personal-tow-board",
+	  storageBucket: "personal-tow-board.firebasestorage.app",
+	  messagingSenderId: "178898168769",
+	  appId: "1:178898168769:web:2a3135c4be104988a89d40",
+	  measurementId: "G-6CHP8YGQ2E"
+	};
+	
+    // 2. Menghubungkan aplikasi ke Firebase
+    firebase.initializeApp(firebaseConfig);
+    const dbRef = firebase.database().ref('papan_tugas');
+
     let state = { columns: [], nextColId: 1, nextCardId: 1 };
     let filterState = { text: '', priority: 'all' };
     let dragData = null;
     let editingTarget = null;
 
+    // 3. Mendengarkan perubahan data secara otomatis (Real-time)
     function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          state = sanitizeAndValidateState(parsed) || state;
+      dbRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          state = sanitizeAndValidateState(data) || state;
+          render();
+          updateStats();
         } else {
           seedExampleData();
         }
-      } catch (e) {
-        console.error('State corrupt, resetting.', e);
-        seedExampleData();
-      }
+      }, (error) => {
+        console.error('Gagal terhubung ke database:', error);
+      });
     }
 
-    function seedExampleData() {
-      state = {
-        nextColId: 5, nextCardId: 5,
-        columns: [
-          { id: 'c1', title: 'Backlog', cards: [{id:'k1', title:'Riset Pesaing', desc:'Analisis fitur utama kompetitor A & B', priority:'high', due:'2026-04-20'}] },
-          { id: 'c2', title: 'To Do', cards: [{id:'k2', title:'Wireframe Dashboard', desc:'', priority:'medium', due:'2026-05-20'}] },
-          { id: 'c3', title: 'In Progress', cards: [{id:'k3', title:'Integrasi API Auth', desc:'Gunakan JWT, pastikan refresh token', priority:'high', due:'2026-05-10'}] },
-          { id: 'c4', title: 'Done', cards: [{id:'k4', title:'Setup Repository', desc:'Init git, konfigurasi husky', priority:'low', due:'2026-01-15'}] }
-        ]
-      };
-      saveState();
-    }
-
+    // 4. Mengirim perubahan data ke server Firebase
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      dbRef.set(state);
       updateStats();
     }
 
