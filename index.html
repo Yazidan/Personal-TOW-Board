@@ -41,14 +41,17 @@
       font-family: var(--font-family);
       font-size: 14px;
       line-height: 1.5;
-      min-height: 100vh;
-      padding-bottom: 60px;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
     /* =========================================
        CSS: HEADER & FILTERS
        ========================================= */
-    header {
+  header {
       padding: 16px 20px;
       display: flex;
       gap: 10px;
@@ -56,11 +59,11 @@
       flex-wrap: wrap;
       background: var(--bg-secondary);
       border-bottom: 1px solid var(--glass-border);
-      position: sticky;
-      top: 0;
+      flex-shrink: 0;
       z-index: 100;
       backdrop-filter: blur(10px);
     }
+
     header input, header select {
       padding: 9px 12px;
       border-radius: var(--radius-sm);
@@ -94,15 +97,32 @@
     /* =========================================
        CSS: BOARD & COLUMNS
        ========================================= */
-    #board {
+	#board {
+      flex: 1;
+      min-height: 0;
       display: flex;
       gap: 16px;
       padding: 24px;
       overflow-x: auto;
+      overflow-y: auto;
       align-items: flex-start;
-      min-height: calc(100vh - 140px);
       scroll-behavior: smooth;
     }
+    #board::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    #board::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+    #board::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 5px;
+    }
+    #board::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
     .column {
       flex: 0 0 330px;
       background: var(--glass-bg);
@@ -365,8 +385,8 @@
     /* =========================================
        CSS: STATS BAR
        ========================================= */
-    #stats-bar {
-      position: fixed; bottom: 0; left: 0; right: 0;
+	#stats-bar {
+      flex-shrink: 0;
       background: rgba(15, 17, 23, 0.92);
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--glass-border);
@@ -375,6 +395,7 @@
       font-size: 13px; color: var(--text-secondary);
       z-index: 100;
     }
+
     .stat-item { display: flex; align-items: center; gap: 6px; }
     .stat-value { font-weight: 700; color: var(--text-primary); }
     .stat-highlight { color: var(--accent); }
