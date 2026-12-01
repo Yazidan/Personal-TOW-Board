@@ -104,7 +104,7 @@
       scroll-behavior: smooth;
     }
     .column {
-      flex: 0 0 320px;
+      flex: 0 0 330px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-md);
@@ -181,7 +181,7 @@
     .add-card-btn:hover { background: var(--glass-hover); border-color: var(--accent); color: var(--accent); }
 
     #add-col-btn {
-      flex: 0 0 320px;
+      flex: 0 0 330px;
       height: 60px;
       border: 1px dashed var(--glass-border);
       border-radius: var(--radius-md);
@@ -236,6 +236,32 @@
     }
     .card-delete:hover { background: rgba(239, 68, 68, 0.3); }
 
+    /* Info Kontrak pada Kartu */
+    .card-contract-box {
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin: 6px 0;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .card-contract-no {
+      color: #c7d2fe;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .card-contract-schedule {
+      color: var(--text-secondary);
+      font-size: 11.5px;
+    }
+    .card-contract-schedule strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
     .card-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
     .badge { padding: 2px 8px; border-radius: 12px; font-weight: 500; text-transform: capitalize; }
     .badge.low { background: rgba(52, 211, 153, 0.15); color: var(--priority-low); }
@@ -263,18 +289,41 @@
     }
     .inline-form.active { display: flex; flex-direction: column; gap: 8px; animation: fadeIn 0.2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .inline-form label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: -4px;
+    }
     .inline-form input, .inline-form select, .inline-form textarea,
     .modal-form input, .modal-form select, .modal-form textarea {
       padding: 8px 10px; border-radius: 6px; border: 1px solid var(--glass-border);
       background: var(--glass-bg); color: var(--text-primary); font-family: inherit; resize: vertical;
       outline: none;
+      width: 100%;
     }
     .inline-form input:focus, .inline-form select:focus, .inline-form textarea:focus,
     .modal-form input:focus, .modal-form select:focus, .modal-form textarea:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
     }
-    .inline-form textarea, .modal-form textarea { min-height: 75px; }
+    .inline-form textarea, .modal-form textarea { min-height: 70px; }
+
+    /* Kotak pratinjau tanggal selesai otomatis */
+    .calc-preview {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px dashed rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .calc-preview.empty {
+      background: rgba(255, 255, 255, 0.02);
+      border-color: var(--glass-border);
+      color: var(--text-secondary);
+    }
+
     .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
     .btn { padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer; font-family: inherit; font-weight: 500; }
     .btn.primary { background: var(--accent); color: white; }
@@ -293,7 +342,9 @@
     }
     .modal-backdrop.active { display: flex; animation: fadeIn 0.15s ease; }
     .modal-card {
-      width: 100%; max-width: 440px;
+      width: 100%; max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
       background: var(--bg-secondary);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-md);
@@ -346,7 +397,7 @@
 <body>
 
   <header>
-    <input type="text" id="search-input" placeholder="🔍 Cari berdasarkan judul...">
+    <input type="text" id="search-input" placeholder="🔍 Cari judul atau nomor kontrak...">
     <select id="priority-filter">
       <option value="all">📊 Semua Prioritas</option>
       <option value="low">🟢 Low</option>
@@ -370,26 +421,39 @@
       </div>
       <form class="modal-form" id="edit-form">
         <div class="form-group">
-          <label for="edit-title">Judul *</label>
+          <label for="edit-title">Judul kartu *</label>
           <input type="text" id="edit-title" required placeholder="Judul kartu">
-        </div>
-        <div class="form-group">
-          <label for="edit-column">Kolom</label>
-          <select id="edit-column"></select>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="edit-priority">Prioritas</label>
-            <select id="edit-priority">
-              <option value="low">🟢 Low</option>
-              <option value="medium">🟡 Medium</option>
-              <option value="high">🔴 High</option>
-            </select>
+            <label for="edit-contract-no">Nomor Kontrak</label>
+            <input type="text" id="edit-contract-no" placeholder="Misal: 001/SPK/2026">
           </div>
           <div class="form-group">
-            <label for="edit-due">Jatuh Tempo</label>
-            <input type="date" id="edit-due">
+            <label for="edit-column">Kolom</label>
+            <select id="edit-column"></select>
           </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-contract-date">Tanggal Kontrak (Mulai)</label>
+            <input type="date" id="edit-contract-date">
+          </div>
+          <div class="form-group">
+            <label for="edit-duration-days">Waktu Penyelesaian (Hari)</label>
+            <input type="number" id="edit-duration-days" min="0" placeholder="Misal: 14">
+          </div>
+        </div>
+        <div class="calc-preview empty" id="edit-calc-preview">
+          📅 Tanggal selesai akan dihitung otomatis dari tanggal kontrak + waktu penyelesaian.
+        </div>
+        <div class="form-group">
+          <label for="edit-priority">Prioritas</label>
+          <select id="edit-priority">
+            <option value="low">🟢 Low</option>
+            <option value="medium">🟡 Medium</option>
+            <option value="high">🔴 High</option>
+          </select>
         </div>
         <div class="form-group">
           <label for="edit-desc">Deskripsi</label>
@@ -417,7 +481,7 @@
     /* =========================================
        SECTION: STATE MANAGEMENT
        ========================================= */
-	   
+// 1. Timpa isi kurung kurawal ini dengan firebaseConfig dari file lama Anda
 	const firebaseConfig = {
 	  apiKey: "AIzaSyB_3I3YeSG3pmduG63j_xlUBmxWvHrdV0E",
 	  authDomain: "personal-tow-board.firebaseapp.com",
@@ -428,8 +492,8 @@
 	  appId: "1:178898168769:web:2a3135c4be104988a89d40",
 	  measurementId: "G-6CHP8YGQ2E"
 	};
-	
-    // 2. Menghubungkan aplikasi ke Firebase
+
+    // 2. Menghubungkan aplikasi ke Firebase Realtime Database
     firebase.initializeApp(firebaseConfig);
     const dbRef = firebase.database().ref('papan_tugas');
 
@@ -438,7 +502,7 @@
     let dragData = null;
     let editingTarget = null;
 
-    // 3. Mendengarkan perubahan data secara otomatis (Real-time)
+    // 3. Memuat data otomatis dari Firebase (Real-time)
     function loadState() {
       dbRef.on('value', (snapshot) => {
         const data = snapshot.val();
@@ -454,10 +518,122 @@
       });
     }
 
-    // 4. Mengirim perubahan data ke server Firebase
+    function seedExampleData() {
+      state = {
+        nextColId: 5, nextCardId: 5,
+        columns: [
+          {
+            id: 'c1', title: 'Backlog',
+            cards: [{
+              id: 'k1',
+              title: 'Riset Pesaing',
+              contractNo: '001/SPK/2026',
+              contractDate: '2026-04-01',
+              durationDays: 19,
+              desc: 'Analisis fitur utama kompetitor A & B',
+              priority: 'high',
+              due: '2026-04-20'
+            }]
+          },
+          {
+            id: 'c2', title: 'To Do',
+            cards: [{
+              id: 'k2',
+              title: 'Wireframe Dashboard',
+              contractNo: '002/SPK/2026',
+              contractDate: '2026-05-01',
+              durationDays: 19,
+              desc: '',
+              priority: 'medium',
+              due: '2026-05-20'
+            }]
+          },
+          {
+            id: 'c3', title: 'In Progress',
+            cards: [{
+              id: 'k3',
+              title: 'Integrasi API Auth',
+              contractNo: '003/SPK/2026',
+              contractDate: '2026-05-01',
+              durationDays: 9,
+              desc: 'Gunakan JWT, pastikan refresh token',
+              priority: 'high',
+              due: '2026-05-10'
+            }]
+          },
+          {
+            id: 'c4', title: 'Done',
+            cards: [{
+              id: 'k4',
+              title: 'Setup Repository',
+              contractNo: '000/SPK/2026',
+              contractDate: '2026-01-05',
+              durationDays: 10,
+              desc: 'Init git, konfigurasi husky',
+              priority: 'low',
+              due: '2026-01-15'
+            }]
+          }
+        ]
+      };
+      saveState();
+    }
+
+    // 4. Menyimpan setiap perubahan ke Firebase
     function saveState() {
       dbRef.set(state);
       updateStats();
+    }
+
+    /* =========================================
+       SECTION: DATE CALCULATION HELPERS
+       ========================================= */
+    function calculateEndDate(startDateStr, days) {
+      if (!startDateStr || days === '' || days === null || days === undefined || isNaN(Number(days))) {
+        return '';
+      }
+      const parts = startDateStr.split('-').map(Number);
+      if (parts.length !== 3) return '';
+      const date = new Date(parts[0], parts[1] - 1, parts[2]);
+      date.setDate(date.getDate() + Number(days));
+      const yyyy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return null;
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function formatDisplayDate(dateStr) {
+      const date = parseLocalDate(dateStr);
+      if (!date) return dateStr;
+      return date.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    function updatePreviewText(previewEl, contractDate, durationRaw) {
+      if (!previewEl) return;
+      const hasDuration = durationRaw !== '' && durationRaw !== null && !isNaN(Number(durationRaw));
+      if (contractDate && hasDuration) {
+        const days = Math.max(0, parseInt(durationRaw, 10));
+        const endDate = calculateEndDate(contractDate, days);
+        previewEl.classList.remove('empty');
+        previewEl.innerHTML = `📅 Mulai: <strong>${formatDisplayDate(contractDate)}</strong> → Selesai: <strong>${formatDisplayDate(endDate)}</strong> (${days} hari)`;
+      } else if (contractDate) {
+        previewEl.classList.remove('empty');
+        previewEl.innerHTML = `📅 Mulai: <strong>${formatDisplayDate(contractDate)}</strong> (isi waktu penyelesaian dalam hari untuk menghitung tanggal selesai)`;
+      } else {
+        previewEl.classList.add('empty');
+        previewEl.textContent = '📅 Tanggal selesai otomatis dihitung mulai dari tanggal kontrak + waktu penyelesaian.';
+      }
     }
 
     /* =========================================
@@ -520,12 +696,23 @@
 
         const cards = Array.isArray(col.cards) ? col.cards.filter(c => c.id && c.title).map(c => {
           maxCard = Math.max(maxCard, parseInt(c.id.replace(/\D/g, '')) || 0);
+          const validContractDate = (typeof c.contractDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.contractDate)) ? c.contractDate : null;
+          const validDuration = (c.durationDays !== null && c.durationDays !== undefined && c.durationDays !== '' && !isNaN(Number(c.durationDays)))
+            ? Math.max(0, parseInt(c.durationDays, 10))
+            : null;
+          const calculatedDue = (validContractDate && validDuration !== null)
+            ? calculateEndDate(validContractDate, validDuration)
+            : ((typeof c.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.due)) ? c.due : null);
+
           return {
             id: c.id,
             title: c.title.toString(),
+            contractNo: c.contractNo ? c.contractNo.toString() : '',
+            contractDate: validContractDate,
+            durationDays: validDuration,
             desc: c.desc ? c.desc.toString() : '',
             priority: ['low', 'medium', 'high'].includes(c.priority) ? c.priority : 'medium',
-            due: (typeof c.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.due)) ? c.due : null
+            due: calculatedDue
           };
         }) : [];
 
@@ -574,12 +761,20 @@
         <button class="add-card-btn" data-action="open-form">＋ Add card</button>
         <div class="inline-form" data-col-id="${col.id}">
           <input type="text" placeholder="Judul kartu *" data-field="title" required>
+          <input type="text" placeholder="Nomor kontrak (misal: 001/SPK/2026)" data-field="contractNo">
+          <label>Tanggal Kontrak (Mulai)</label>
+          <input type="date" data-field="contractDate">
+          <label>Waktu Penyelesaian (Hari)</label>
+          <input type="number" min="0" placeholder="Jumlah hari (misal: 14)" data-field="durationDays">
+          <div class="calc-preview empty" data-field="calcPreview">
+            📅 Tanggal selesai otomatis dihitung mulai dari tanggal kontrak + waktu penyelesaian.
+          </div>
+          <label>Prioritas</label>
           <select data-field="priority">
             <option value="low">🟢 Low</option>
             <option value="medium" selected>🟡 Medium</option>
             <option value="high">🔴 High</option>
           </select>
-          <input type="date" data-field="due">
           <textarea placeholder="Deskripsi (opsional)" data-field="desc"></textarea>
           <div class="form-actions">
             <button class="btn secondary" data-action="cancel-form">Batal</button>
@@ -595,6 +790,15 @@
       colEl.querySelector('[data-action="open-form"]').onclick = (e) => toggleForm(e.currentTarget, true);
       colEl.querySelector('[data-action="cancel-form"]').onclick = (e) => toggleForm(e.currentTarget.parentElement, false);
       colEl.querySelector('[data-action="save-card"]').onclick = (e) => handleFormSubmit(e.currentTarget);
+
+      // Hitung tanggal selesai secara otomatis saat Tanggal Kontrak atau Durasi Hari diisi
+      const contractDateInput = colEl.querySelector('[data-field="contractDate"]');
+      const durationInput = colEl.querySelector('[data-field="durationDays"]');
+      const previewEl = colEl.querySelector('[data-field="calcPreview"]');
+      const handleLiveCalc = () => updatePreviewText(previewEl, contractDateInput.value, durationInput.value);
+      contractDateInput.addEventListener('input', handleLiveCalc);
+      contractDateInput.addEventListener('change', handleLiveCalc);
+      durationInput.addEventListener('input', handleLiveCalc);
 
       const listEl = colEl.querySelector('.card-list');
       col.cards.forEach(card => listEl.appendChild(createCardDOM(card, col.id, col.title)));
@@ -614,11 +818,26 @@
       cardEl.dataset.colId = colId;
 
       const today = new Date(); today.setHours(0,0,0,0);
-      const dueDate = card.due ? new Date(card.due) : null;
+      const dueDate = parseLocalDate(card.due);
       const isOverdue = dueDate && dueDate < today && colTitle !== 'Done';
-      const matchesFilter = applyFilters(card.title, card.priority);
+      const matchesFilter = applyFilters(card.title, card.contractNo, card.priority);
 
       if (!matchesFilter) cardEl.classList.add('filtered');
+
+      // Susun tampilan informasi kontrak dan jadwal otomatis
+      let contractInfoHtml = '';
+      if (card.contractNo || card.contractDate) {
+        const noHtml = card.contractNo
+          ? `<div class="card-contract-no">📄 No. Kontrak: <strong>${escapeHtml(card.contractNo)}</strong></div>`
+          : '';
+        let scheduleHtml = '';
+        if (card.contractDate && card.durationDays !== null && card.durationDays !== undefined) {
+          scheduleHtml = `<div class="card-contract-schedule">🗓️ Mulai: <strong>${formatDisplayDate(card.contractDate)}</strong> → Selesai: <strong>${formatDisplayDate(card.due)}</strong> (${card.durationDays} hari)</div>`;
+        } else if (card.contractDate) {
+          scheduleHtml = `<div class="card-contract-schedule">🗓️ Mulai Kontrak: <strong>${formatDisplayDate(card.contractDate)}</strong></div>`;
+        }
+        contractInfoHtml = `<div class="card-contract-box">${noHtml}${scheduleHtml}</div>`;
+      }
 
       cardEl.innerHTML = `
         <div class="card-header">
@@ -628,11 +847,12 @@
             <button class="card-action-btn card-delete" data-action="delete-card" title="Hapus kartu">✕</button>
           </div>
         </div>
+        ${contractInfoHtml}
         ${card.desc ? `<button class="card-desc-toggle" data-action="toggle-desc">Lihat deskripsi</button>
         <div class="card-desc">${escapeHtml(card.desc)}</div>` : ''}
         <div class="card-meta">
           <span class="badge ${card.priority}">${card.priority}</span>
-          ${card.due ? `<span class="due-date ${isOverdue ? 'overdue' : ''}">${card.due}</span>` : ''}
+          ${card.due ? `<span class="due-date ${isOverdue ? 'overdue' : ''}">Target: ${formatDisplayDate(card.due)}</span>` : ''}
         </div>
       `;
 
@@ -664,8 +884,11 @@
       return cardEl;
     }
 
-    function applyFilters(title, priority) {
-      const textMatch = !filterState.text || title.toLowerCase().includes(filterState.text.toLowerCase());
+    function applyFilters(title, contractNo, priority) {
+      const q = filterState.text.toLowerCase();
+      const textMatch = !q
+        || title.toLowerCase().includes(q)
+        || (contractNo && contractNo.toLowerCase().includes(q));
       const prioMatch = filterState.priority === 'all' || priority === filterState.priority;
       return textMatch && prioMatch;
     }
@@ -714,7 +937,16 @@
     function toggleForm(btn, show) {
       const form = btn.closest('.column').querySelector('.inline-form');
       form.classList.toggle('active', show);
-      if (show) form.querySelector('[data-field="title"]').focus();
+      if (show) {
+        form.querySelector('[data-field="title"]').focus();
+      } else {
+        form.querySelector('[data-field="title"]').value = '';
+        form.querySelector('[data-field="contractNo"]').value = '';
+        form.querySelector('[data-field="contractDate"]').value = '';
+        form.querySelector('[data-field="durationDays"]').value = '';
+        form.querySelector('[data-field="desc"]').value = '';
+        updatePreviewText(form.querySelector('[data-field="calcPreview"]'), '', '');
+      }
     }
 
     function handleFormSubmit(btn) {
@@ -723,13 +955,24 @@
       const title = form.querySelector('[data-field="title"]').value.trim();
       if (!title) return alert('Judul wajib diisi.');
 
+      const contractNo = form.querySelector('[data-field="contractNo"]').value.trim();
+      const contractDate = form.querySelector('[data-field="contractDate"]').value || null;
+      const durationRaw = form.querySelector('[data-field="durationDays"]').value;
+      const durationDays = durationRaw !== '' ? Math.max(0, parseInt(durationRaw, 10)) : null;
+      const calculatedDue = (contractDate && durationDays !== null)
+        ? calculateEndDate(contractDate, durationDays)
+        : null;
+
       const col = state.columns.find(c => c.id === colId);
       const newCard = {
         id: `k${state.nextCardId++}`,
         title,
+        contractNo,
+        contractDate,
+        durationDays,
         desc: form.querySelector('[data-field="desc"]').value.trim(),
         priority: form.querySelector('[data-field="priority"]').value,
-        due: form.querySelector('[data-field="due"]').value || null
+        due: calculatedDue
       };
       col.cards.push(newCard);
       saveState(); render();
@@ -748,10 +991,20 @@
     const editModal = document.getElementById('edit-modal');
     const editForm = document.getElementById('edit-form');
     const editTitleInput = document.getElementById('edit-title');
+    const editContractNoInput = document.getElementById('edit-contract-no');
     const editColumnSelect = document.getElementById('edit-column');
+    const editContractDateInput = document.getElementById('edit-contract-date');
+    const editDurationDaysInput = document.getElementById('edit-duration-days');
+    const editCalcPreview = document.getElementById('edit-calc-preview');
     const editPrioritySelect = document.getElementById('edit-priority');
-    const editDueInput = document.getElementById('edit-due');
     const editDescInput = document.getElementById('edit-desc');
+
+    function refreshEditPreview() {
+      updatePreviewText(editCalcPreview, editContractDateInput.value, editDurationDaysInput.value);
+    }
+    editContractDateInput.addEventListener('input', refreshEditPreview);
+    editContractDateInput.addEventListener('change', refreshEditPreview);
+    editDurationDaysInput.addEventListener('input', refreshEditPreview);
 
     function openEditModal(colId, cardId) {
       const col = state.columns.find(c => c.id === colId);
@@ -765,10 +1018,13 @@
         .join('');
 
       editTitleInput.value = card.title;
+      editContractNoInput.value = card.contractNo || '';
       editColumnSelect.value = colId;
+      editContractDateInput.value = card.contractDate || '';
+      editDurationDaysInput.value = (card.durationDays !== null && card.durationDays !== undefined) ? card.durationDays : '';
       editPrioritySelect.value = card.priority;
-      editDueInput.value = card.due || '';
       editDescInput.value = card.desc || '';
+      refreshEditPreview();
 
       editModal.classList.add('active');
       editModal.setAttribute('aria-hidden', 'false');
@@ -801,10 +1057,20 @@
       const cardIndex = sourceCol.cards.findIndex(c => c.id === editingTarget.cardId);
       if (cardIndex === -1) return;
 
+      const contractDate = editContractDateInput.value || null;
+      const durationRaw = editDurationDaysInput.value;
+      const durationDays = durationRaw !== '' ? Math.max(0, parseInt(durationRaw, 10)) : null;
+      const calculatedDue = (contractDate && durationDays !== null)
+        ? calculateEndDate(contractDate, durationDays)
+        : null;
+
       const card = sourceCol.cards[cardIndex];
       card.title = title;
+      card.contractNo = editContractNoInput.value.trim();
+      card.contractDate = contractDate;
+      card.durationDays = durationDays;
       card.priority = editPrioritySelect.value;
-      card.due = editDueInput.value || null;
+      card.due = calculatedDue;
       card.desc = editDescInput.value.trim();
 
       if (targetColId !== editingTarget.colId) {
@@ -899,7 +1165,8 @@
         col.cards.forEach(c => {
           total++;
           if (col.title === 'Done') done++;
-          if (c.due && new Date(c.due) < today && col.title !== 'Done') overdue++;
+          const dueDate = parseLocalDate(c.due);
+          if (dueDate && dueDate < today && col.title !== 'Done') overdue++;
         });
       });
 
