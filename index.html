@@ -123,15 +123,16 @@
       background: var(--accent);
     }
 
-    .column {
+	.column {
       flex: 0 0 330px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
+      border-top: 3px solid var(--col-accent, var(--accent));
       border-radius: var(--radius-md);
       padding: 16px;
       backdrop-filter: blur(12px);
       box-shadow: var(--shadow-card);
-      transition: transform 0.2s, background 0.2s;
+      transition: transform 0.2s, background 0.2s, border-color 0.2s;
     }
     .column.drop-active {
       background: rgba(99, 102, 241, 0.12);
@@ -142,7 +143,7 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.2); }
       50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
     }
-    .col-header {
+   .col-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -151,10 +152,24 @@
       padding-bottom: 8px;
       border-bottom: 1px solid var(--glass-border);
     }
+    .col-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .col-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--col-accent, var(--accent));
+      box-shadow: 0 0 8px var(--col-accent, var(--accent));
+      flex-shrink: 0;
+    }
     .col-title {
       font-weight: 600;
       font-size: 15px;
-      flex: 1;
       cursor: text;
       user-select: none;
       transition: color 0.2s;
@@ -169,6 +184,16 @@
       width: 100%;
       outline: none;
       border-bottom: 2px solid var(--accent);
+    }
+    .col-count {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
     }
     .col-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s; }
     .column:hover .col-actions { opacity: 1; }
@@ -295,6 +320,111 @@
     .card-desc-toggle { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; margin-top: 4px; }
     .card-desc { font-size: 12px; color: var(--text-secondary); margin-top: 6px; white-space: pre-wrap; display: none; }
     .card-desc.visible { display: block; }
+
+	/* =========================================
+       CSS: VIEW SWITCHER & TABLE VIEW
+       ========================================= */
+    .view-switcher {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+    .view-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .view-btn:hover { color: var(--text-primary); }
+    .view-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+
+    #table-view {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 24px;
+      display: none;
+    }
+    #table-view.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+    .table-wrapper {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      box-shadow: var(--shadow-card);
+    }
+    .contracts-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+      text-align: left;
+    }
+    .contracts-table th {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--glass-border);
+      white-space: nowrap;
+    }
+    .contracts-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    .contracts-table tbody tr {
+      transition: background 0.15s;
+    }
+    .contracts-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.035);
+    }
+    .contracts-table tbody tr.row-done td.cell-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      white-space: nowrap;
+    }
+    .table-actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .table-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+    }
 
     /* =========================================
        CSS: INLINE FORM & MODAL
@@ -425,6 +555,12 @@
       <option value="medium">🟡 Medium</option>
       <option value="high">🔴 High</option>
     </select>
+	
+	<div class="view-switcher" role="group" aria-label="Pilih tampilan">
+      <button type="button" class="view-btn active" id="btn-view-board">🗂️ Papan</button>
+      <button type="button" class="view-btn" id="btn-view-table">📋 Tabel</button>
+    </div>
+	
     <div class="header-actions">
       <button class="header-btn" id="btn-export" title="Ekspor Board ke JSON">📤 Ekspor</button>
       <button class="header-btn" id="btn-import" title="Impor Board dari JSON">📥 Impor</button>
@@ -433,6 +569,7 @@
   </header>
 
   <main id="board"></main>
+  <section id="table-view" aria-label="Tabel Rekap Kontrak"></section>
 
   <div class="modal-backdrop" id="edit-modal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
@@ -520,6 +657,7 @@
 
     let state = { columns: [], nextColId: 1, nextCardId: 1 };
     let filterState = { text: '', priority: 'all' };
+	let currentView = 'board'; // 'board' | 'table'
     let dragData = null;
     let editingTarget = null;
 
@@ -749,15 +887,56 @@
       };
     }
 
-    /* =========================================
-       SECTION: RENDERING ENGINE
+	/* =========================================
+       SECTION: VIEW SWITCHING & RENDERING ENGINE
        ========================================= */
     const boardEl = document.getElementById('board');
+    const tableViewEl = document.getElementById('table-view');
+    const btnViewBoard = document.getElementById('btn-view-board');
+    const btnViewTable = document.getElementById('btn-view-table');
+
+    btnViewBoard.addEventListener('click', () => switchView('board'));
+    btnViewTable.addEventListener('click', () => switchView('table'));
+
+    function switchView(view) {
+      currentView = view;
+      btnViewBoard.classList.toggle('active', view === 'board');
+      btnViewTable.classList.toggle('active', view === 'table');
+
+      if (view === 'board') {
+        boardEl.style.display = 'flex';
+        tableViewEl.classList.remove('active');
+      } else {
+        boardEl.style.display = 'none';
+        tableViewEl.classList.add('active');
+      }
+      render();
+    }
 
     function render() {
+      if (currentView === 'board') {
+        renderBoard();
+      } else {
+        renderTableView();
+      }
+    }
+
+const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#a855f7'];
+
+    function getColumnAccentColor(title, index) {
+      const norm = (title || '').trim().toLowerCase();
+      if (norm === 'backlog') return '#94a3b8';
+      if (norm === 'to do' || norm === 'todo') return '#38bdf8';
+      if (norm === 'in progress' || norm === 'progress' || norm === 'on progress') return '#f59e0b';
+      if (norm === 'review' || norm === 'testing') return '#a855f7';
+      if (norm === 'done' || norm === 'selesai') return '#10b981';
+      return CUSTOM_COL_PALETTE[index % CUSTOM_COL_PALETTE.length];
+    }
+
+    function renderBoard() {
       boardEl.innerHTML = '';
-      state.columns.forEach(col => {
-        boardEl.appendChild(createColumnDOM(col));
+      state.columns.forEach((col, idx) => {
+        boardEl.appendChild(createColumnDOM(col, idx));
       });
       const addBtn = document.createElement('button');
       addBtn.id = 'add-col-btn';
@@ -766,13 +945,26 @@
       boardEl.appendChild(addBtn);
     }
 
-    function createColumnDOM(col) {
+    function createColumnDOM(col, colIndex = 0) {
       const colEl = document.createElement('div');
       colEl.className = 'column';
       colEl.dataset.colId = col.id;
+
+      const accentColor = getColumnAccentColor(col.title, colIndex);
+      colEl.style.setProperty('--col-accent', accentColor);
+
+      const totalCards = col.cards.length;
+      const matchedCount = col.cards.filter(c => applyFilters(c.title, c.contractNo, c.priority)).length;
+      const isFiltering = Boolean(filterState.text.trim()) || filterState.priority !== 'all';
+      const countLabel = isFiltering ? `${matchedCount}/${totalCards}` : `${totalCards}`;
+
       colEl.innerHTML = `
         <div class="col-header">
-          <div class="col-title" data-col-id="${col.id}">${escapeHtml(col.title)}</div>
+          <div class="col-title-wrap">
+            <span class="col-dot"></span>
+            <div class="col-title" data-col-id="${col.id}">${escapeHtml(col.title)}</div>
+            <span class="col-count" title="Jumlah kartu di kolom ini">${countLabel}</span>
+          </div>
           <div class="col-actions">
             <button class="btn-icon" data-action="rename-col" title="Edit nama kolom">✏️</button>
             <button class="btn-icon danger" data-action="delete-col" title="Hapus kolom">🗑️</button>
@@ -903,6 +1095,74 @@
         };
       }
       return cardEl;
+    }
+
+	function renderTableView() {
+      const today = new Date(); today.setHours(0,0,0,0);
+      const rows = [];
+
+			state.columns.forEach((col, colIdx) => {
+        const accentColor = getColumnAccentColor(col.title, colIdx);
+        const isDoneCol = (col.title || '').trim().toLowerCase() === 'done';
+
+        col.cards.forEach(card => {
+          if (!applyFilters(card.title, card.contractNo, card.priority)) return;
+
+          const dueDate = parseLocalDate(card.due);
+          const isOverdue = dueDate && dueDate < today && !isDoneCol;
+
+          rows.push(`
+            <tr class="${isDoneCol ? 'row-done' : ''}">
+              <td><strong>${card.contractNo ? escapeHtml(card.contractNo) : '<span style="color:var(--text-secondary)">—</span>'}</strong></td>
+              <td class="cell-title">
+                <div style="font-weight:500;">${escapeHtml(card.title)}</div>
+                ${card.desc ? `<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(card.desc)}</div>` : ''}
+              </td>
+				<td>
+                <span class="status-pill" style="border-color: ${accentColor}55;">
+                  <span style="width:8px; height:8px; border-radius:50%; background:${accentColor}; display:inline-block; margin-right:6px;"></span>${escapeHtml(col.title)}
+                </span>
+              </td>
+              <td>${card.contractDate ? formatDisplayDate(card.contractDate) : '—'}</td>
+              <td>${(card.durationDays !== null && card.durationDays !== undefined) ? `${card.durationDays} hari` : '—'}</td>
+              <td>
+                ${card.due
+                  ? `<span class="due-date ${isOverdue ? 'overdue' : ''}">${formatDisplayDate(card.due)}</span>`
+                  : '—'}
+              </td>
+              <td><span class="badge ${card.priority}">${card.priority}</span></td>
+              <td>
+                <div class="table-actions">
+                  <button type="button" class="card-action-btn card-edit" onclick="openEditModal('${escapeHtml(col.id)}', '${escapeHtml(card.id)}')" title="Edit">✏️</button>
+                  <button type="button" class="card-action-btn card-delete" onclick="deleteCard('${escapeHtml(col.id)}', '${escapeHtml(card.id)}')" title="Hapus">✕</button>
+                </div>
+              </td>
+            </tr>
+          `);
+        });
+      });
+
+      tableViewEl.innerHTML = `
+        <div class="table-wrapper">
+          <table class="contracts-table">
+            <thead>
+              <tr>
+                <th>No. Kontrak</th>
+                <th>Judul Pekerjaan</th>
+                <th>Status Kolom</th>
+                <th>Tgl Kontrak</th>
+                <th>Durasi</th>
+                <th>Tgl Selesai</th>
+                <th>Prioritas</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.length > 0 ? rows.join('') : `<tr><td colspan="8" class="table-empty">Tidak ada data pekerjaan atau kontrak yang sesuai filter.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function applyFilters(title, contractNo, priority) {
