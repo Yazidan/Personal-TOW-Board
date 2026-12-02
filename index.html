@@ -49,7 +49,8 @@
       --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06);
       --shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.12);
     }
-    [data-theme="light"] .view-switcher,
+	[data-theme="light"] .view-switcher,
+    [data-theme="light"] .btn-group,
     [data-theme="light"] .col-count,
     [data-theme="light"] .status-pill { background: #e2e8f0; }
     [data-theme="light"] .card,
@@ -112,9 +113,40 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
     }
-    .header-actions { display: flex; gap: 6px; margin-left: auto; }
+ 
+ .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      white-space: nowrap;
+    }
+    .sync-badge.connected {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .sync-badge.error {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
     .header-btn {
-      padding: 8px 10px;
+      padding: 7px 10px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-sm);
@@ -122,8 +154,12 @@
       cursor: pointer;
       font-family: inherit;
       font-size: 13px;
+      line-height: 1.2;
+      white-space: nowrap;
       transition: background 0.2s, border-color 0.2s;
-      display: flex; align-items: center; gap: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     .header-btn:hover { background: var(--glass-hover); border-color: var(--accent); }
 
@@ -357,14 +393,37 @@
 	/* =========================================
        CSS: VIEW SWITCHER & TABLE VIEW
        ========================================= */
-    .view-switcher {
+	.view-switcher,
+    .btn-group {
       display: inline-flex;
+      align-items: center;
       background: rgba(0, 0, 0, 0.3);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-sm);
       padding: 3px;
       gap: 3px;
     }
+    .btn-group-item {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-group-item:hover {
+      background: var(--glass-hover);
+      color: var(--accent);
+    }
+
     .view-btn {
       padding: 6px 12px;
       border: none;
@@ -665,14 +724,16 @@
     </div>
 	
 	<div class="header-actions">
-      <span class="sync-badge" id="sync-status">⏳ Menghubungkan...</span>
-	  <span class="user-badge" id="user-display" hidden></span>
-      <button class="header-btn" id="btn-logout" title="Keluar dari akun" hidden>🚪 Keluar</button>
       <button class="header-btn" id="btn-theme-toggle" title="Ganti Mode Terang / Gelap">☀️</button>
-      <button class="header-btn" id="btn-export-csv" title="Unduh Laporan Excel (.CSV)">📊 CSV</button>
-      <button class="header-btn" id="btn-export" title="Ekspor Cadangan JSON">📤 JSON</button>
-      <button class="header-btn" id="btn-import" title="Impor Cadangan JSON">📥 Impor</button>
+	<div class="btn-group" role="group" aria-label="Ekspor dan Impor Data">
+        <button type="button" class="btn-group-item" id="btn-export-csv" title="Unduh Laporan Excel (.CSV)">📊 CSV</button>
+        <button type="button" class="btn-group-item" id="btn-export" title="Ekspor Cadangan JSON">📤 JSON</button>
+        <button type="button" class="btn-group-item" id="btn-import" title="Impor Cadangan JSON">📥 Impor</button>
+      </div>
       <input type="file" id="file-import" accept=".json" hidden>
+      <span class="sync-badge" id="sync-status">⏳ Menghubungkan...</span>
+      <span class="user-badge" id="user-display" hidden></span>
+      <button class="header-btn" id="btn-logout" title="Keluar dari akun" hidden>🚪 Keluar</button>
     </div>
 
   </header>
@@ -779,7 +840,7 @@
     /* =========================================
        SECTION: FIREBASE & STATE MANAGEMENT
        ========================================= */
-// 1. Timpa isi kurung kurawal ini dengan firebaseConfig dari file lama Anda
+	// 1. Timpa isi kurung kurawal ini dari firebaseConfig
 	const firebaseConfig = {
 	  apiKey: "AIzaSyB_3I3YeSG3pmduG63j_xlUBmxWvHrdV0E",
 	  authDomain: "personal-tow-board.firebaseapp.com",
@@ -791,8 +852,10 @@
 	  measurementId: "G-6CHP8YGQ2E"
 	};
 
-    // 2. Menghubungkan aplikasi ke Firebase Realtime Database
-    firebase.initializeApp(firebaseConfig);
+	// 2. Menghubungkan aplikasi ke Firebase Realtime Database & Auth
+    const syncStatusEl = document.getElementById('sync-status');
+    const isConfigReady = Boolean(firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('TEMPEL_'));
+
     let dbRef = null;
     let auth = null;
     if (isConfigReady) {
@@ -810,9 +873,13 @@
     let dragData = null;
     let editingTarget = null;
 
-    // 3. Memuat data otomatis dari Firebase (Real-time)
+	// 3. Memuat data otomatis dari Firebase (Real-time)
     function loadState() {
+      if (!dbRef) return;
       dbRef.on('value', (snapshot) => {
+        syncStatusEl.textContent = '🟢 Tersinkron Cloud';
+        syncStatusEl.className = 'sync-badge connected';
+
         const data = snapshot.val();
         if (data) {
           state = sanitizeAndValidateState(data) || state;
@@ -823,6 +890,8 @@
         }
       }, (error) => {
         console.error('Gagal terhubung ke database:', error);
+        syncStatusEl.textContent = '🔴 Gagal Terhubung';
+        syncStatusEl.className = 'sync-badge error';
       });
     }
 
