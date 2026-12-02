@@ -33,6 +33,39 @@
       --shadow-hover: 0 8px 24px rgba(0,0,0,0.4);
       --font-family: 'Inter', system-ui, sans-serif;
     }
+	
+	[data-theme="light"] {
+      color-scheme: light;
+      --bg-primary: #eef2f6;
+      --bg-secondary: #ffffff;
+      --glass-bg: #ffffff;
+      --glass-border: rgba(15, 23, 42, 0.12);
+      --glass-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --priority-low: #059669;
+      --priority-medium: #d97706;
+      --priority-high: #dc2626;
+      --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.12);
+    }
+    [data-theme="light"] .view-switcher,
+    [data-theme="light"] .col-count,
+    [data-theme="light"] .status-pill { background: #e2e8f0; }
+    [data-theme="light"] .card,
+    [data-theme="light"] .contracts-table th { background: #f8fafc; }
+    [data-theme="light"] .card.done { background: #f1f5f9; border-color: rgba(15, 23, 42, 0.07); }
+    [data-theme="light"] .card-contract-no,
+    [data-theme="light"] .card-edit { color: #4338ca; }
+    [data-theme="light"] .calc-preview { color: #047857; }
+    [data-theme="light"] .sync-badge { color: #b45309; }
+    [data-theme="light"] .sync-badge.connected { color: #047857; }
+    [data-theme="light"] .sync-badge.error { color: #b91c1c; }
+    [data-theme="light"] .contracts-table td { border-bottom-color: rgba(15, 23, 42, 0.08); }
+    [data-theme="light"] .contracts-table tbody tr:hover { background: #f1f5f9; }
+    [data-theme="light"] #stats-bar { background: rgba(255, 255, 255, 0.95); }
+    [data-theme="light"] #board::-webkit-scrollbar-thumb,
+    [data-theme="light"] #table-view::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.22); }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -515,6 +548,56 @@
     /* =========================================
        CSS: STATS BAR
        ========================================= */
+	   
+	   /* =========================================
+       CSS: LOGIN OVERLAY & USER BADGE
+       ========================================= */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+    #login-screen.hidden { display: none; }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 28px 24px;
+      box-shadow: var(--shadow-hover);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .login-card h1 { font-size: 19px; font-weight: 700; }
+    .login-card p { font-size: 13px; color: var(--text-secondary); margin-top: -6px; }
+    .login-error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--danger);
+      font-size: 12.5px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+    .login-error.visible { display: block; }
+    .user-badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+	   
 	#stats-bar {
       flex-shrink: 0;
       background: rgba(15, 17, 23, 0.92);
@@ -547,6 +630,26 @@
 </head>
 <body>
 
+			<!-- Layar Login Tim -->
+  <div id="login-screen">
+    <form class="login-card modal-form" id="login-form">
+      <div>
+        <h1>🔐 Masuk ke Papan Kontrak</h1>
+        <p>Gunakan akun tim yang terdaftar untuk mengakses data.</p>
+      </div>
+      <div class="login-error" id="login-error"></div>
+      <div class="form-group">
+        <label for="login-email">Email Kerja</label>
+        <input type="email" id="login-email" required placeholder="nama@perusahaan.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="login-password">Kata Sandi</label>
+        <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn primary" id="login-submit-btn" style="width:100%; padding:10px; margin-top:4px;">Masuk</button>
+    </form>
+  </div>
+  
   <header>
     <input type="text" id="search-input" placeholder="🔍 Cari judul atau nomor kontrak...">
     <select id="priority-filter">
@@ -561,11 +664,17 @@
       <button type="button" class="view-btn" id="btn-view-table">📋 Tabel</button>
     </div>
 	
-    <div class="header-actions">
-      <button class="header-btn" id="btn-export" title="Ekspor Board ke JSON">📤 Ekspor</button>
-      <button class="header-btn" id="btn-import" title="Impor Board dari JSON">📥 Impor</button>
+	<div class="header-actions">
+      <span class="sync-badge" id="sync-status">⏳ Menghubungkan...</span>
+	  <span class="user-badge" id="user-display" hidden></span>
+      <button class="header-btn" id="btn-logout" title="Keluar dari akun" hidden>🚪 Keluar</button>
+      <button class="header-btn" id="btn-theme-toggle" title="Ganti Mode Terang / Gelap">☀️</button>
+      <button class="header-btn" id="btn-export-csv" title="Unduh Laporan Excel (.CSV)">📊 CSV</button>
+      <button class="header-btn" id="btn-export" title="Ekspor Cadangan JSON">📤 JSON</button>
+      <button class="header-btn" id="btn-import" title="Impor Cadangan JSON">📥 Impor</button>
       <input type="file" id="file-import" accept=".json" hidden>
     </div>
+
   </header>
 
   <main id="board"></main>
@@ -634,10 +743,41 @@
 
 	<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 	<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+	<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
   <script>
+  
+	/* =========================================
+       SECTION: THEME TOGGLE (DARK / LIGHT)
+       ========================================= */
+    const themeToggleBtn = document.getElementById('btn-theme-toggle');
+    const THEME_STORAGE_KEY = 'tow_board_theme';
+
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      if (isLight) {
+        document.documentElement.setAttribute('data-theme', 'light');
+        themeToggleBtn.textContent = '🌙';
+        themeToggleBtn.title = 'Beralih ke Mode Gelap';
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        themeToggleBtn.textContent = '☀️';
+        themeToggleBtn.title = 'Beralih ke Mode Terang';
+      }
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isLight ? 'light' : 'dark');
+      } catch (e) {}
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      const isCurrentlyLight = document.documentElement.getAttribute('data-theme') === 'light';
+      applyTheme(isCurrentlyLight ? 'dark' : 'light');
+    });
+
+    applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
+  
     /* =========================================
-       SECTION: STATE MANAGEMENT
+       SECTION: FIREBASE & STATE MANAGEMENT
        ========================================= */
 // 1. Timpa isi kurung kurawal ini dengan firebaseConfig dari file lama Anda
 	const firebaseConfig = {
@@ -653,7 +793,16 @@
 
     // 2. Menghubungkan aplikasi ke Firebase Realtime Database
     firebase.initializeApp(firebaseConfig);
-    const dbRef = firebase.database().ref('papan_tugas');
+    let dbRef = null;
+    let auth = null;
+    if (isConfigReady) {
+      firebase.initializeApp(firebaseConfig);
+      dbRef = firebase.database().ref('papan_tugas');
+      auth = firebase.auth();
+    } else {
+      syncStatusEl.textContent = '⚠️ Tempel firebaseConfig';
+      syncStatusEl.className = 'sync-badge';
+    }
 
     let state = { columns: [], nextColId: 1, nextCardId: 1 };
     let filterState = { text: '', priority: 'all' };
@@ -801,6 +950,78 @@
     document.getElementById('btn-export').addEventListener('click', exportJSON);
     document.getElementById('btn-import').addEventListener('click', () => document.getElementById('file-import').click());
     document.getElementById('file-import').addEventListener('change', handleImport);
+	document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+
+    function escapeCsvCell(value) {
+      if (value === null || value === undefined) return '""';
+      const str = String(value).replace(/"/g, '""');
+      return `"${str}"`;
+    }
+
+    function exportCSV() {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const headers = [
+        'No',
+        'Nomor Kontrak',
+        'Judul Pekerjaan',
+        'Status Kolom',
+        'Tanggal Kontrak',
+        'Durasi (Hari)',
+        'Tanggal Selesai',
+        'Status Tenggat',
+        'Prioritas',
+        'Deskripsi'
+      ];
+
+      const csvRows = [];
+      let rowNum = 1;
+
+      state.columns.forEach(col => {
+        const isDoneCol = (col.title || '').trim().toLowerCase() === 'done';
+
+        col.cards.forEach(card => {
+          if (!applyFilters(card.title, card.contractNo, card.priority)) return;
+
+          const dueDate = parseLocalDate(card.due);
+          let deadlineStatus = '-';
+          if (isDoneCol) {
+            deadlineStatus = 'Selesai';
+          } else if (dueDate) {
+            deadlineStatus = dueDate < today ? 'Terlambat (Overdue)' : 'Aktif';
+          }
+
+          const row = [
+            rowNum++,
+            card.contractNo || '-',
+            card.title,
+            col.title,
+            card.contractDate ? formatDisplayDate(card.contractDate) : '-',
+            (card.durationDays !== null && card.durationDays !== undefined) ? card.durationDays : '-',
+            card.due ? formatDisplayDate(card.due) : '-',
+            deadlineStatus,
+            (card.priority || 'medium').toUpperCase(),
+            card.desc || ''
+          ];
+          csvRows.push(row.map(escapeCsvCell).join(','));
+        });
+      });
+
+      if (csvRows.length === 0) {
+        alert('Tidak ada data kontrak yang sesuai filter untuk diekspor.');
+        return;
+      }
+
+      const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...csvRows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Laporan-Kontrak-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
 
     function exportJSON() {
       const dataStr = JSON.stringify(state, null, 2);
@@ -1466,11 +1687,75 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m]));
     }
 
-    loadState();
+	/* =========================================
+       SECTION: AUTHENTICATION (LOGIN / LOGOUT)
+       ========================================= */
+    const loginScreen = document.getElementById('login-screen');
+    const loginForm = document.getElementById('login-form');
+    const loginErrorEl = document.getElementById('login-error');
+    const loginSubmitBtn = document.getElementById('login-submit-btn');
+    const userDisplayEl = document.getElementById('user-display');
+    const logoutBtn = document.getElementById('btn-logout');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!auth) return;
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      loginErrorEl.classList.remove('visible');
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = '⏳ Memeriksa...';
+
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        loginForm.reset();
+      } catch (err) {
+        console.error('Login gagal:', err);
+        loginErrorEl.textContent = '❌ Email atau kata sandi salah, atau akun belum terdaftar.';
+        loginErrorEl.classList.add('visible');
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = 'Masuk';
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      if (auth && confirm('Keluar dari akun saat ini?')) {
+        if (dbRef) dbRef.off();
+        auth.signOut();
+      }
+    });
+
+    if (auth) {
+      auth.onAuthStateChanged((user) => {
+        if (user) {
+          loginScreen.classList.add('hidden');
+          const shortName = user.email ? user.email.split('@')[0] : 'Anggota Tim';
+          userDisplayEl.textContent = `👤 ${shortName}`;
+          userDisplayEl.title = user.email || '';
+          userDisplayEl.hidden = false;
+          logoutBtn.hidden = false;
+          loadState();
+        } else {
+          loginScreen.classList.remove('hidden');
+          userDisplayEl.hidden = true;
+          logoutBtn.hidden = true;
+          state = { columns: [], nextColId: 1, nextCardId: 1 };
+          render();
+          updateStats();
+        }
+      });
+    } else {
+      loginScreen.classList.add('hidden');
+      loadState();
+    }
+
     render();
     updateStats();
 
-    window.Tow = { state, saveState, render, seedExampleData, sanitizeAndValidateState, openEditModal };
+    window.Tow = { state, saveState, render, seedExampleData, sanitizeAndValidateState, openEditModal, switchView, applyTheme };
   </script>
 </body>
 </html>
