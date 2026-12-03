@@ -922,10 +922,38 @@
     }
 
 	// 3. Memuat data otomatis dari Firebase (Real-time)
+    let connectedRef = null;
+    let connectTimeout = null;
+
     function loadState() {
-	  if (!dbRef) return;
-	  dbRef.off();
-	  dbRef.on('value', (snapshot) => {
+      if (!dbRef) return;
+
+      // Pantau status koneksi server Firebase secara real-time
+      if (!connectedRef) {
+        connectedRef = firebase.database().ref('.info/connected');
+        connectedRef.on('value', (snap) => {
+          if (snap.val() === true) {
+            clearTimeout(connectTimeout);
+            syncStatusEl.textContent = '🟢 Tersinkron Cloud';
+            syncStatusEl.className = 'sync-badge connected';
+          } else if (auth && auth.currentUser) {
+            syncStatusEl.textContent = '⏳ Menghubungkan...';
+            syncStatusEl.className = 'sync-badge';
+            clearTimeout(connectTimeout);
+            connectTimeout = setTimeout(() => {
+              if (syncStatusEl.textContent.includes('Menghubungkan')) {
+                syncStatusEl.textContent = '🟡 Mode Offline / Lambat';
+              }
+            }, 8000);
+          }
+        });
+      }
+
+      dbRef.off();
+      dbRef.on('value', (snapshot) => {
+        clearTimeout(connectTimeout);
+        syncStatusEl.textContent = '🟢 Tersinkron Cloud';
+        syncStatusEl.className = 'sync-badge connected';
 
         const data = snapshot.val();
         if (data) {
@@ -936,6 +964,7 @@
           seedExampleData();
         }
       }, (error) => {
+        clearTimeout(connectTimeout);
         console.error('Gagal terhubung ke database:', error);
         syncStatusEl.textContent = '🔴 Gagal Terhubung';
         syncStatusEl.className = 'sync-badge error';
@@ -1005,9 +1034,22 @@
 
     // 4. Menyimpan setiap perubahan ke Firebase
     function saveState() {
-	  if (dbRef) dbRef.set(state);
-	  updateStats();
-	}
+      if (dbRef) {
+        syncStatusEl.textContent = '⏳ Menyimpan...';
+        syncStatusEl.className = 'sync-badge';
+        dbRef.set(state)
+          .then(() => {
+            syncStatusEl.textContent = '🟢 Tersinkron Cloud';
+            syncStatusEl.className = 'sync-badge connected';
+          })
+          .catch((error) => {
+            console.error('Gagal menyimpan ke cloud:', error);
+            syncStatusEl.textContent = '🔴 Gagal Simpan';
+            syncStatusEl.className = 'sync-badge error';
+          });
+      }
+      updateStats();
+    }
 
     /* =========================================
        SECTION: DATE CALCULATION HELPERS
@@ -1991,6 +2033,8 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
           loginScreen.classList.remove('hidden');
           userDisplayEl.hidden = true;
           logoutBtn.hidden = true;
+          syncStatusEl.textContent = '🔒 Menunggu Login';
+          syncStatusEl.className = 'sync-badge';
           state = { columns: [], nextColId: 1, nextCardId: 1 };
           render();
           updateStats();
