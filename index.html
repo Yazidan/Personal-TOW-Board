@@ -69,6 +69,9 @@
     [data-theme="light"] #table-view::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.22); }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+	
+	[hidden] { display: none !important; }
+	
     body {
       background: var(--bg-primary);
       color: var(--text-primary);
@@ -270,8 +273,13 @@
       background: none; border: none; color: var(--text-secondary); cursor: pointer;
       padding: 4px; border-radius: 4px; transition: color 0.2s, background 0.2s;
     }
-    .btn-icon:hover { background: var(--glass-hover); color: var(--text-primary); }
-    .btn-icon.danger:hover { color: var(--danger); }
+		.btn-icon:hover { background: var(--glass-hover); color: var(--text-primary); }
+		.btn-icon.danger:hover { color: var(--danger); }
+		.btn-icon:disabled, .card-action-btn:disabled {
+		  opacity: 0.3;
+		  cursor: not-allowed;
+		  pointer-events: none;
+		}
 
     .card-list {
       display: flex;
@@ -326,7 +334,7 @@
     .card.dragging { opacity: 0.4; transform: scale(0.95) rotate(2deg); box-shadow: none; }
     .card.filtered { opacity: 0.15; pointer-events: none; filter: grayscale(0.8); transform: scale(0.95); }
 
-    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; padding-right: 48px; }
+	.card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; padding-right: 108px; }
     .card-title { font-weight: 500; flex: 1; word-break: break-word; }
     .card.done .card-title { text-decoration: line-through; color: var(--text-secondary); }
     .card.done { background: rgba(255,255,255,0.01); border-color: rgba(255,255,255,0.03); }
@@ -345,6 +353,10 @@
       background: rgba(99, 102, 241, 0.15); color: #a5b4fc;
     }
     .card-edit:hover { background: rgba(99, 102, 241, 0.35); color: #fff; }
+	.card-move {
+	  background: rgba(148, 163, 184, 0.15); color: var(--text-primary);
+	}
+	.card-move:hover { background: rgba(148, 163, 184, 0.35); }
     .card-delete {
       background: rgba(239, 68, 68, 0.15); color: var(--danger);
     }
@@ -507,6 +519,38 @@
       border: 1px solid var(--glass-border);
       white-space: nowrap;
     }
+	
+	.table-status-select {
+	  padding: 4px 8px;
+	  border-radius: 999px;
+	  font-size: 12px;
+	  font-weight: 500;
+	  font-family: inherit;
+	  background: var(--bg-secondary);
+	  color: var(--text-primary);
+	  border: 1px solid var(--glass-border);
+	  cursor: pointer;
+	  outline: none;
+	}
+	.table-status-select:focus {
+	  border-color: var(--accent);
+	}
+	.contracts-table th.sortable {
+	  cursor: pointer;
+	  user-select: none;
+	  transition: color 0.15s, background 0.15s;
+	}
+	.contracts-table th.sortable:hover {
+	  color: var(--text-primary);
+	  background: rgba(99, 102, 241, 0.12);
+	}
+	.sort-indicator {
+	  display: inline-block;
+	  margin-left: 4px;
+	  font-size: 11px;
+	  opacity: 0.7;
+	}
+	
     .table-actions {
       display: flex;
       gap: 6px;
@@ -870,15 +914,18 @@
     let state = { columns: [], nextColId: 1, nextCardId: 1 };
     let filterState = { text: '', priority: 'all' };
 	let currentView = 'board'; // 'board' | 'table'
-    let dragData = null;
-    let editingTarget = null;
+	let dragData = null;
+	let editingTarget = null;
+	let tableSort = { field: null, dir: 'asc' };
+	function isDoneColumn(title) {
+      return ['done', 'selesai'].includes((title || '').trim().toLowerCase());
+    }
 
 	// 3. Memuat data otomatis dari Firebase (Real-time)
     function loadState() {
-      if (!dbRef) return;
-      dbRef.on('value', (snapshot) => {
-        syncStatusEl.textContent = '🟢 Tersinkron Cloud';
-        syncStatusEl.className = 'sync-badge connected';
+	  if (!dbRef) return;
+	  dbRef.off();
+	  dbRef.on('value', (snapshot) => {
 
         const data = snapshot.val();
         if (data) {
@@ -958,9 +1005,9 @@
 
     // 4. Menyimpan setiap perubahan ke Firebase
     function saveState() {
-      dbRef.set(state);
-      updateStats();
-    }
+	  if (dbRef) dbRef.set(state);
+	  updateStats();
+	}
 
     /* =========================================
        SECTION: DATE CALCULATION HELPERS
@@ -1046,7 +1093,7 @@
       let rowNum = 1;
 
       state.columns.forEach(col => {
-        const isDoneCol = (col.title || '').trim().toLowerCase() === 'done';
+        const isDoneCol = isDoneColumn(col.title);
 
         col.cards.forEach(card => {
           if (!applyFilters(card.title, card.contractNo, card.priority)) return;
@@ -1245,10 +1292,12 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 
       const totalCards = col.cards.length;
       const matchedCount = col.cards.filter(c => applyFilters(c.title, c.contractNo, c.priority)).length;
-      const isFiltering = Boolean(filterState.text.trim()) || filterState.priority !== 'all';
-      const countLabel = isFiltering ? `${matchedCount}/${totalCards}` : `${totalCards}`;
+	  const isFiltering = Boolean(filterState.text.trim()) || filterState.priority !== 'all';
+	  const countLabel = isFiltering ? `${matchedCount}/${totalCards}` : `${totalCards}`;
+	  const isFirstCol = colIndex === 0;
+	  const isLastCol = colIndex === state.columns.length - 1;
 
-      colEl.innerHTML = `
+	  colEl.innerHTML = `
         <div class="col-header">
           <div class="col-title-wrap">
             <span class="col-dot"></span>
@@ -1256,6 +1305,8 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
             <span class="col-count" title="Jumlah kartu di kolom ini">${countLabel}</span>
           </div>
           <div class="col-actions">
+            <button class="btn-icon" data-action="move-col-left" title="Geser kolom ke kiri" ${isFirstCol ? 'disabled' : ''}>◀</button>
+            <button class="btn-icon" data-action="move-col-right" title="Geser kolom ke kanan" ${isLastCol ? 'disabled' : ''}>▶</button>
             <button class="btn-icon" data-action="rename-col" title="Edit nama kolom">✏️</button>
             <button class="btn-icon danger" data-action="delete-col" title="Hapus kolom">🗑️</button>
           </div>
@@ -1285,9 +1336,11 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
           </div>
         </div>
       `;
-
+	 
       const titleEl = colEl.querySelector('.col-title');
       titleEl.ondblclick = () => startRename(titleEl, col.id);
+	  colEl.querySelector('[data-action="move-col-left"]').onclick = () => moveColumn(col.id, -1);
+      colEl.querySelector('[data-action="move-col-right"]').onclick = () => moveColumn(col.id, 1);
       colEl.querySelector('[data-action="rename-col"]').onclick = () => startRename(titleEl, col.id);
       colEl.querySelector('[data-action="delete-col"]').onclick = () => deleteColumn(col.id);
       colEl.querySelector('[data-action="open-form"]').onclick = (e) => toggleForm(e.currentTarget, true);
@@ -1314,16 +1367,21 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
     }
 
     function createCardDOM(card, colId, colTitle) {
+      const isDoneCol = isDoneColumn(colTitle);
       const cardEl = document.createElement('div');
-      cardEl.className = `card ${colTitle === 'Done' ? 'done' : ''}`;
+      cardEl.className = `card ${isDoneCol ? 'done' : ''}`;
       cardEl.draggable = true;
       cardEl.dataset.cardId = card.id;
       cardEl.dataset.colId = colId;
 
-      const today = new Date(); today.setHours(0,0,0,0);
-      const dueDate = parseLocalDate(card.due);
-      const isOverdue = dueDate && dueDate < today && colTitle !== 'Done';
-      const matchesFilter = applyFilters(card.title, card.contractNo, card.priority);
+		  const today = new Date(); today.setHours(0,0,0,0);
+		  const dueDate = parseLocalDate(card.due);
+		  const isOverdue = dueDate && dueDate < today && !isDoneCol;
+		  const matchesFilter = applyFilters(card.title, card.contractNo, card.priority);
+
+		  const currentColIdx = state.columns.findIndex(c => c.id === colId);
+		  const canMoveLeft = currentColIdx > 0;
+		  const canMoveRight = currentColIdx !== -1 && currentColIdx < state.columns.length - 1;
 
       if (!matchesFilter) cardEl.classList.add('filtered');
 
@@ -1345,10 +1403,12 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       cardEl.innerHTML = `
         <div class="card-header">
           <div class="card-title">${escapeHtml(card.title)}</div>
-          <div class="card-actions">
-            <button class="card-action-btn card-edit" data-action="edit-card" title="Edit kartu">✏️</button>
-            <button class="card-action-btn card-delete" data-action="delete-card" title="Hapus kartu">✕</button>
-          </div>
+		  <div class="card-actions">
+					<button class="card-action-btn card-move" data-action="move-left" title="Pindah ke kolom sebelumnya" ${!canMoveLeft ? 'disabled' : ''}>◀</button>
+					<button class="card-action-btn card-move" data-action="move-right" title="Pindah ke kolom berikutnya" ${!canMoveRight ? 'disabled' : ''}>▶</button>
+					<button class="card-action-btn card-edit" data-action="edit-card" title="Edit kartu">✏️</button>
+					<button class="card-action-btn card-delete" data-action="delete-card" title="Hapus kartu">✕</button>
+		  </div>
         </div>
         ${contractInfoHtml}
         ${card.desc ? `<button class="card-desc-toggle" data-action="toggle-desc">Lihat deskripsi</button>
@@ -1365,6 +1425,15 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         if (e.target.closest('button')) return;
         openEditModal(colId, card.id);
       });
+
+	  cardEl.querySelector('[data-action="move-left"]').onclick = (e) => {
+		e.stopPropagation();
+		moveCardByStep(colId, card.id, -1);
+	  };
+	  cardEl.querySelector('[data-action="move-right"]').onclick = (e) => {
+		e.stopPropagation();
+		moveCardByStep(colId, card.id, 1);
+	  };
 
       cardEl.querySelector('[data-action="edit-card"]').onclick = (e) => {
         e.stopPropagation();
@@ -1387,73 +1456,152 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       return cardEl;
     }
 
+	tableViewEl.addEventListener('click', (e) => {
+      const sortTh = e.target.closest('[data-sort-field]');
+      if (sortTh) {
+        toggleTableSort(sortTh.dataset.sortField);
+        return;
+      }
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const { action, colId, cardId } = btn.dataset;
+      if (action === 'edit-card' && colId && cardId) openEditModal(colId, cardId);
+      if (action === 'delete-card' && colId && cardId) deleteCard(colId, cardId);
+    });
+
+    tableViewEl.addEventListener('change', (e) => {
+      const select = e.target.closest('[data-action="move-card-select"]');
+      if (!select) return;
+      const { colId, cardId } = select.dataset;
+      if (colId && cardId && select.value) {
+        moveCardToColumn(colId, cardId, select.value);
+      }
+    });
+
+	function toggleTableSort(field) {
+	  if (tableSort.field === field) {
+		tableSort.dir = tableSort.dir === 'asc' ? 'desc' : 'asc';
+	  } else {
+		tableSort.field = field;
+		tableSort.dir = 'asc';
+	  }
+	  renderTableView();
+	}
+
+	function getSortIndicator(field) {
+	  if (tableSort.field !== field) return '<span class="sort-indicator">⇅</span>';
+	  return `<span class="sort-indicator">${tableSort.dir === 'asc' ? '▲' : '▼'}</span>`;
+	}
+
 	function renderTableView() {
-      const today = new Date(); today.setHours(0,0,0,0);
-      const rows = [];
+	  const today = new Date(); today.setHours(0,0,0,0);
+	  const items = [];
 
-			state.columns.forEach((col, colIdx) => {
-        const accentColor = getColumnAccentColor(col.title, colIdx);
-        const isDoneCol = (col.title || '').trim().toLowerCase() === 'done';
+	  state.columns.forEach((col, colIdx) => {
+		const accentColor = getColumnAccentColor(col.title, colIdx);
+		const isDoneCol = isDoneColumn(col.title);
 
-        col.cards.forEach(card => {
-          if (!applyFilters(card.title, card.contractNo, card.priority)) return;
+		col.cards.forEach(card => {
+		  if (!applyFilters(card.title, card.contractNo, card.priority)) return;
+		  items.push({ card, col, colIdx, accentColor, isDoneCol });
+		});
+	  });
 
-          const dueDate = parseLocalDate(card.due);
-          const isOverdue = dueDate && dueDate < today && !isDoneCol;
+	  if (tableSort.field) {
+		const prioRank = { high: 3, medium: 2, low: 1 };
+		const dirMult = tableSort.dir === 'asc' ? 1 : -1;
 
-          rows.push(`
-            <tr class="${isDoneCol ? 'row-done' : ''}">
-              <td><strong>${card.contractNo ? escapeHtml(card.contractNo) : '<span style="color:var(--text-secondary)">—</span>'}</strong></td>
-              <td class="cell-title">
-                <div style="font-weight:500;">${escapeHtml(card.title)}</div>
-                ${card.desc ? `<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(card.desc)}</div>` : ''}
-              </td>
-				<td>
-                <span class="status-pill" style="border-color: ${accentColor}55;">
-                  <span style="width:8px; height:8px; border-radius:50%; background:${accentColor}; display:inline-block; margin-right:6px;"></span>${escapeHtml(col.title)}
-                </span>
-              </td>
-              <td>${card.contractDate ? formatDisplayDate(card.contractDate) : '—'}</td>
-              <td>${(card.durationDays !== null && card.durationDays !== undefined) ? `${card.durationDays} hari` : '—'}</td>
-              <td>
-                ${card.due
-                  ? `<span class="due-date ${isOverdue ? 'overdue' : ''}">${formatDisplayDate(card.due)}</span>`
-                  : '—'}
-              </td>
-              <td><span class="badge ${card.priority}">${card.priority}</span></td>
-              <td>
-                <div class="table-actions">
-                  <button type="button" class="card-action-btn card-edit" onclick="openEditModal('${escapeHtml(col.id)}', '${escapeHtml(card.id)}')" title="Edit">✏️</button>
-                  <button type="button" class="card-action-btn card-delete" onclick="deleteCard('${escapeHtml(col.id)}', '${escapeHtml(card.id)}')" title="Hapus">✕</button>
-                </div>
-              </td>
-            </tr>
-          `);
-        });
-      });
+		items.sort((a, b) => {
+		  switch (tableSort.field) {
+			case 'contractNo':
+			  return (a.card.contractNo || '').localeCompare(b.card.contractNo || '', 'id', { numeric: true }) * dirMult;
+			case 'title':
+			  return a.card.title.localeCompare(b.card.title, 'id') * dirMult;
+			case 'status':
+			  return (a.colIdx - b.colIdx) * dirMult;
+			case 'contractDate':
+			  if (!a.card.contractDate && !b.card.contractDate) return 0;
+			  if (!a.card.contractDate) return 1;
+			  if (!b.card.contractDate) return -1;
+			  return a.card.contractDate.localeCompare(b.card.contractDate) * dirMult;
+			case 'durationDays':
+			  if (a.card.durationDays == null && b.card.durationDays == null) return 0;
+			  if (a.card.durationDays == null) return 1;
+			  if (b.card.durationDays == null) return -1;
+			  return (a.card.durationDays - b.card.durationDays) * dirMult;
+			case 'due':
+			  if (!a.card.due && !b.card.due) return 0;
+			  if (!a.card.due) return 1;
+			  if (!b.card.due) return -1;
+			  return a.card.due.localeCompare(b.card.due) * dirMult;
+			case 'priority':
+			  return ((prioRank[a.card.priority] || 0) - (prioRank[b.card.priority] || 0)) * dirMult;
+			default:
+			  return 0;
+		  }
+		});
+	  }
 
-      tableViewEl.innerHTML = `
-        <div class="table-wrapper">
-          <table class="contracts-table">
-            <thead>
+	  const rows = items.map(({ card, col, accentColor, isDoneCol }) => {
+		const dueDate = parseLocalDate(card.due);
+		const isOverdue = dueDate && dueDate < today && !isDoneCol;
+
+		const statusOptions = state.columns.map(c =>
+		  `<option value="${escapeHtml(c.id)}" ${c.id === col.id ? 'selected' : ''}>${escapeHtml(c.title)}</option>`
+		).join('');
+
+		return `
+		  <tr class="${isDoneCol ? 'row-done' : ''}">
+			<td><strong>${card.contractNo ? escapeHtml(card.contractNo) : '<span style="color:var(--text-secondary)">—</span>'}</strong></td>
+			<td class="cell-title">
+			  <div style="font-weight:500;">${escapeHtml(card.title)}</div>
+			  ${card.desc ? `<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(card.desc)}</div>` : ''}
+			</td>
+			<td>
+              <select class="table-status-select" style="border-color: ${accentColor}88;" data-action="move-card-select" data-col-id="${escapeHtml(col.id)}" data-card-id="${escapeHtml(card.id)}" title="Ubah status kolom">
+                ${statusOptions}
+              </select>
+            </td>
+            <td>${card.contractDate ? formatDisplayDate(card.contractDate) : '—'}</td>
+            <td>${(card.durationDays !== null && card.durationDays !== undefined) ? `${card.durationDays} hari` : '—'}</td>
+            <td>
+              ${card.due
+                ? `<span class="due-date ${isOverdue ? 'overdue' : ''}">${formatDisplayDate(card.due)}</span>`
+                : '—'}
+            </td>
+            <td><span class="badge ${card.priority}">${card.priority}</span></td>
+            <td>
+              <div class="table-actions">
+                <button type="button" class="card-action-btn card-edit" data-action="edit-card" data-col-id="${escapeHtml(col.id)}" data-card-id="${escapeHtml(card.id)}" title="Edit">✏️</button>
+                <button type="button" class="card-action-btn card-delete" data-action="delete-card" data-col-id="${escapeHtml(col.id)}" data-card-id="${escapeHtml(card.id)}" title="Hapus">✕</button>
+              </div>
+            </td>
+		  </tr>
+		`;
+	  });
+
+	  tableViewEl.innerHTML = `
+		<div class="table-wrapper">
+		  <table class="contracts-table">
+			<thead>
               <tr>
-                <th>No. Kontrak</th>
-                <th>Judul Pekerjaan</th>
-                <th>Status Kolom</th>
-                <th>Tgl Kontrak</th>
-                <th>Durasi</th>
-                <th>Tgl Selesai</th>
-                <th>Prioritas</th>
+                <th class="sortable" data-sort-field="contractNo">No. Kontrak ${getSortIndicator('contractNo')}</th>
+                <th class="sortable" data-sort-field="title">Judul Pekerjaan ${getSortIndicator('title')}</th>
+                <th class="sortable" data-sort-field="status">Status Kolom ${getSortIndicator('status')}</th>
+                <th class="sortable" data-sort-field="contractDate">Tgl Kontrak ${getSortIndicator('contractDate')}</th>
+                <th class="sortable" data-sort-field="durationDays">Durasi ${getSortIndicator('durationDays')}</th>
+                <th class="sortable" data-sort-field="due">Tgl Selesai ${getSortIndicator('due')}</th>
+                <th class="sortable" data-sort-field="priority">Prioritas ${getSortIndicator('priority')}</th>
                 <th>Aksi</th>
               </tr>
             </thead>
-            <tbody>
-              ${rows.length > 0 ? rows.join('') : `<tr><td colspan="8" class="table-empty">Tidak ada data pekerjaan atau kontrak yang sesuai filter.</td></tr>`}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
+			<tbody>
+			  ${rows.length > 0 ? rows.join('') : `<tr><td colspan="8" class="table-empty">Tidak ada data pekerjaan atau kontrak yang sesuai filter.</td></tr>`}
+			</tbody>
+		  </table>
+		</div>
+	  `;
+	}
 
     function applyFilters(title, contractNo, priority) {
       const q = filterState.text.toLowerCase();
@@ -1472,6 +1620,39 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       state.columns.push({ id, title: 'New Column', cards: [] });
       saveState(); render();
     }
+
+	function moveColumn(colId, direction) {
+	  const idx = state.columns.findIndex(c => c.id === colId);
+	  const targetIdx = idx + direction;
+	  if (idx === -1 || targetIdx < 0 || targetIdx >= state.columns.length) return;
+
+	  const [movedCol] = state.columns.splice(idx, 1);
+	  state.columns.splice(targetIdx, 0, movedCol);
+	  saveState();
+	  render();
+	}
+
+	function moveCardToColumn(sourceColId, cardId, targetColId) {
+	  if (!targetColId || sourceColId === targetColId) return;
+	  const sourceCol = state.columns.find(c => c.id === sourceColId);
+	  const targetCol = state.columns.find(c => c.id === targetColId);
+	  if (!sourceCol || !targetCol) return;
+
+	  const cardIndex = sourceCol.cards.findIndex(c => c.id === cardId);
+	  if (cardIndex === -1) return;
+
+	  const [movedCard] = sourceCol.cards.splice(cardIndex, 1);
+	  targetCol.cards.push(movedCard);
+	  saveState();
+	  render();
+	}
+
+	function moveCardByStep(colId, cardId, direction) {
+	  const colIdx = state.columns.findIndex(c => c.id === colId);
+	  const targetCol = state.columns[colIdx + direction];
+	  if (!targetCol) return;
+	  moveCardToColumn(colId, cardId, targetCol.id);
+	}
 
     function deleteColumn(colId) {
       const col = state.columns.find(c => c.id === colId);
@@ -1550,11 +1731,12 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
     }
 
     function deleteCard(colId, cardId) {
-      if (!confirm('Hapus kartu ini?')) return;
-      const col = state.columns.find(c => c.id === colId);
-      col.cards = col.cards.filter(c => c.id !== cardId);
-      saveState(); render();
-    }
+	  if (!confirm('Hapus kartu ini?')) return;
+	  const col = state.columns.find(c => c.id === colId);
+	  if (!col) return;
+	  col.cards = col.cards.filter(c => c.id !== cardId);
+	  saveState(); render();
+	}
 
     /* =========================================
        SECTION: EDIT CARD MODAL
@@ -1695,25 +1877,22 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
     }
 
     function handleDrop(e) {
-      e.preventDefault();
-      e.currentTarget.classList.remove('drop-active');
-      if (!dragData) return;
+	  e.preventDefault();
+	  e.currentTarget.classList.remove('drop-active');
+	  if (!dragData) return;
 
-      const data = JSON.parse(e.dataTransfer.getData('text/plain'));
-      const targetColId = e.currentTarget.dataset.colId;
+	  let data;
+	  try {
+		data = JSON.parse(e.dataTransfer.getData('text/plain'));
+	  } catch (err) {
+		return;
+	  }
 
-      if (data.sourceColId === targetColId) return;
+	  const targetColId = e.currentTarget.dataset.colId;
+	  if (!data || data.sourceColId === targetColId) return;
 
-      const sourceCol = state.columns.find(c => c.id === data.sourceColId);
-      const targetCol = state.columns.find(c => c.id === targetColId);
-      const cardIndex = sourceCol.cards.findIndex(c => c.id === data.cardId);
-
-      if (cardIndex === -1 || !sourceCol || !targetCol) return;
-
-      const [movedCard] = sourceCol.cards.splice(cardIndex, 1);
-      targetCol.cards.push(movedCard);
-      saveState(); render();
-    }
+	  moveCardToColumn(data.sourceColId, data.cardId, targetColId);
+	}
 
     /* =========================================
        SECTION: FILTERS & STATS
@@ -1733,11 +1912,12 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       const today = new Date(); today.setHours(0,0,0,0);
 
       state.columns.forEach(col => {
+        const isDoneCol = isDoneColumn(col.title);
         col.cards.forEach(c => {
           total++;
-          if (col.title === 'Done') done++;
+          if (isDoneCol) done++;
           const dueDate = parseLocalDate(c.due);
-          if (dueDate && dueDate < today && col.title !== 'Done') overdue++;
+          if (dueDate && dueDate < today && !isDoneCol) overdue++;
         });
       });
 
