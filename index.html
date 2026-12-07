@@ -334,19 +334,19 @@
     .card.dragging { opacity: 0.4; transform: scale(0.95) rotate(2deg); box-shadow: none; }
     .card.filtered { opacity: 0.15; pointer-events: none; filter: grayscale(0.8); transform: scale(0.95); }
 
-	.card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; padding-right: 108px; }
+	.card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; padding-right: 152px; }
     .card-title { font-weight: 500; flex: 1; word-break: break-word; }
     .card.done .card-title { text-decoration: line-through; color: var(--text-secondary); }
     .card.done { background: rgba(255,255,255,0.01); border-color: rgba(255,255,255,0.03); }
 
     .card-actions {
       position: absolute; top: 8px; right: 8px;
-      display: flex; gap: 4px; opacity: 0;
+      display: flex; gap: 3px; opacity: 0;
       transition: opacity 0.2s;
     }
     .card:hover .card-actions { opacity: 1; }
     .card-action-btn {
-      border: none; border-radius: 4px; padding: 2px 6px; cursor: pointer;
+      border: none; border-radius: 4px; padding: 2px 5px; cursor: pointer;
       font-size: 12px; transition: background 0.2s, color 0.2s;
     }
     .card-edit {
@@ -437,7 +437,7 @@
     }
 
     .view-btn {
-      padding: 6px 12px;
+      padding: 6px 10px;
       border: none;
       border-radius: 6px;
       background: transparent;
@@ -445,17 +445,27 @@
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 5px;
       transition: background 0.2s, color 0.2s;
     }
-    .view-btn:hover { color: var(--text-primary); }
+    .view-btn:hover {
+      background: var(--glass-hover);
+      color: var(--text-primary);
+    }
     .view-btn.active {
       background: var(--accent);
       color: #ffffff;
       box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+    .view-btn.active:hover {
+      background: var(--accent);
+      color: #ffffff;
     }
 
     #table-view {
@@ -716,6 +726,45 @@
     .stat-value { font-weight: 700; color: var(--text-primary); }
     .stat-highlight { color: var(--accent); }
 
+	/* =========================================
+       CSS: TOAST NOTIFICATIONS
+       ========================================= */
+    #toast-container {
+      position: fixed;
+      bottom: 56px;
+      right: 20px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-hover);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 340px;
+      pointer-events: auto;
+      animation: toastIn 0.22s ease;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.warning { border-left-color: var(--warning); }
+    .toast.error   { border-left-color: var(--danger); }
+    .toast.hiding  { opacity: 0; transform: translateY(8px); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
     @media (hover: none) {
       .col-actions, .card-actions { opacity: 1; }
     }
@@ -723,6 +772,7 @@
     /* Responsive */
     @media (max-width: 768px) {
       header { flex-direction: column; align-items: stretch; }
+      .view-btn { flex: 1; }
       .header-actions { margin-left: 0; justify-content: flex-end; margin-top: 4px; }
       #board { padding: 16px; }
       .column { flex: 0 0 85vw; }
@@ -845,6 +895,8 @@
     <div class="stat-item">Done: <span class="stat-value" id="stat-done" style="color:var(--success)">0</span></div>
     <div class="stat-item">Completion: <span class="stat-value stat-highlight" id="stat-rate">0%</span></div>
   </div>
+
+  <div id="toast-container" aria-live="polite"></div>
 
 	<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 	<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -1165,7 +1217,7 @@
       });
 
       if (csvRows.length === 0) {
-        alert('Tidak ada data kontrak yang sesuai filter untuk diekspor.');
+        showToast('Tidak ada data kontrak yang sesuai filter untuk diekspor.', 'warning');
         return;
       }
 
@@ -1179,6 +1231,7 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+	  showToast('File berhasil diunduh.', 'success');
     }
 
     function exportJSON() {
@@ -1192,6 +1245,7 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+	  showToast('File berhasil diunduh.', 'success');
     }
 
     function handleImport(event) {
@@ -1213,10 +1267,10 @@
           state = validState;
           saveState();
           render();
-          alert('✅ Impor berhasil. Board telah diperbarui.');
+          showToast('Impor berhasil. Board telah diperbarui.', 'success');
         } catch (err) {
           console.error(err);
-          alert('❌ File JSON tidak valid atau struktur tidak sesuai.');
+          showToast('File JSON tidak valid atau struktur tidak sesuai.', 'error');
         } finally {
           event.target.value = '';
         }
@@ -1425,6 +1479,12 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 		  const canMoveLeft = currentColIdx > 0;
 		  const canMoveRight = currentColIdx !== -1 && currentColIdx < state.columns.length - 1;
 
+		  const currentCol = state.columns[currentColIdx];
+		  const cardIdx = currentCol ? currentCol.cards.findIndex(c => c.id === card.id) : -1;
+		  const canMoveUp = cardIdx > 0;
+		  const canMoveDown = cardIdx !== -1 && currentCol && cardIdx < currentCol.cards.length - 1;
+	  
+
       if (!matchesFilter) cardEl.classList.add('filtered');
 
       // Susun tampilan informasi kontrak dan jadwal otomatis
@@ -1446,11 +1506,13 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         <div class="card-header">
           <div class="card-title">${escapeHtml(card.title)}</div>
 		  <div class="card-actions">
-					<button class="card-action-btn card-move" data-action="move-left" title="Pindah ke kolom sebelumnya" ${!canMoveLeft ? 'disabled' : ''}>◀</button>
-					<button class="card-action-btn card-move" data-action="move-right" title="Pindah ke kolom berikutnya" ${!canMoveRight ? 'disabled' : ''}>▶</button>
-					<button class="card-action-btn card-edit" data-action="edit-card" title="Edit kartu">✏️</button>
-					<button class="card-action-btn card-delete" data-action="delete-card" title="Hapus kartu">✕</button>
-		  </div>
+            <button class="card-action-btn card-move" data-action="move-left" title="Pindah ke kolom sebelumnya" ${!canMoveLeft ? 'disabled' : ''}>◀</button>
+            <button class="card-action-btn card-move" data-action="move-right" title="Pindah ke kolom berikutnya" ${!canMoveRight ? 'disabled' : ''}>▶</button>
+            <button class="card-action-btn card-move" data-action="move-up" title="Geser kartu ke atas" ${!canMoveUp ? 'disabled' : ''}>▲</button>
+            <button class="card-action-btn card-move" data-action="move-down" title="Geser kartu ke bawah" ${!canMoveDown ? 'disabled' : ''}>▼</button>
+            <button class="card-action-btn card-edit" data-action="edit-card" title="Edit kartu">✏️</button>
+            <button class="card-action-btn card-delete" data-action="delete-card" title="Hapus kartu">✕</button>
+          </div>
         </div>
         ${contractInfoHtml}
         ${card.desc ? `<button class="card-desc-toggle" data-action="toggle-desc">Lihat deskripsi</button>
@@ -1476,6 +1538,15 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 		e.stopPropagation();
 		moveCardByStep(colId, card.id, 1);
 	  };
+	  
+	  cardEl.querySelector('[data-action="move-up"]').onclick = (e) => {
+        e.stopPropagation();
+        moveCardVertical(colId, card.id, -1);
+      };
+      cardEl.querySelector('[data-action="move-down"]').onclick = (e) => {
+        e.stopPropagation();
+        moveCardVertical(colId, card.id, 1);
+      };
 
       cardEl.querySelector('[data-action="edit-card"]').onclick = (e) => {
         e.stopPropagation();
@@ -1696,10 +1767,25 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 	  moveCardToColumn(colId, cardId, targetCol.id);
 	}
 
+
+	function moveCardVertical(colId, cardId, direction) {
+      const col = state.columns.find(c => c.id === colId);
+      if (!col) return;
+
+      const idx = col.cards.findIndex(c => c.id === cardId);
+      const targetIdx = idx + direction;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= col.cards.length) return;
+
+      const [movedCard] = col.cards.splice(idx, 1);
+      col.cards.splice(targetIdx, 0, movedCard);
+      saveState();
+      render();
+    }
+
     function deleteColumn(colId) {
       const col = state.columns.find(c => c.id === colId);
       if (!col) return;
-      if (col.cards.length > 0) return alert('Kolom harus kosong sebelum dihapus.');
+      if (col.cards.length > 0) return showToast('Kolom harus kosong sebelum dihapus.', 'warning');
       if (!confirm(`Hapus kolom "${col.title}"?`)) return;
       state.columns = state.columns.filter(c => c.id !== colId);
       saveState(); render();
@@ -1747,7 +1833,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       const form = btn.closest('.inline-form');
       const colId = form.dataset.colId;
       const title = form.querySelector('[data-field="title"]').value.trim();
-      if (!title) return alert('Judul wajib diisi.');
+      if (!title) return showToast('Judul kartu wajib diisi.', 'warning');
 
       const contractNo = form.querySelector('[data-field="contractNo"]').value.trim();
       const contractDate = form.querySelector('[data-field="contractDate"]').value || null;
@@ -1839,7 +1925,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 
       const title = editTitleInput.value.trim();
       if (!title) {
-        alert('Judul wajib diisi.');
+        showToast('Judul kartu wajib diisi.', 'warning');
         editTitleInput.focus();
         return;
       }
@@ -1976,6 +2062,22 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
     function escapeHtml(str) {
       if (!str) return '';
       return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m]));
+    }
+	
+	function showToast(message, type = 'info', duration = 3200) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const icons = { success: '✅', warning: '⚠️', error: '❌', info: 'ℹ️' };
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `<span>${icons[type] || icons.info}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('hiding');
+        toast.addEventListener('transitionend', () => toast.remove(), { once: true });
+      }, duration);
     }
 
 	/* =========================================
