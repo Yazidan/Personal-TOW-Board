@@ -59,6 +59,7 @@
     [data-theme="light"] .card-contract-no,
     [data-theme="light"] .card-edit { color: #4338ca; }
     [data-theme="light"] .calc-preview { color: #047857; }
+	[data-theme="light"] .due-date.due-soon { color: #b45309; }
     [data-theme="light"] .sync-badge { color: #b45309; }
     [data-theme="light"] .sync-badge.connected { color: #047857; }
     [data-theme="light"] .sync-badge.error { color: #b91c1c; }
@@ -397,6 +398,8 @@
     .due-date { display: flex; align-items: center; gap: 4px; }
     .due-date.overdue { color: var(--danger); font-weight: 600; }
     .due-date.overdue::before { content: "⚠️"; }
+	.due-date.due-soon { color: var(--warning); font-weight: 600; }
+    .due-date.due-soon::before { content: "⏳"; }
 
     .card-desc-toggle { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; margin-top: 4px; }
     .card-desc { font-size: 12px; color: var(--text-secondary); margin-top: 6px; white-space: pre-wrap; display: none; }
@@ -727,6 +730,46 @@
     .stat-highlight { color: var(--accent); }
 
 	/* =========================================
+       CSS: AUDIT METADATA & ACTIVITY LOG MODAL
+       ========================================= */
+    .card-audit {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--glass-border);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .log-item {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+    .log-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .log-actor { font-weight: 600; color: var(--accent); }
+    .log-time { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+    .log-empty { text-align: center; padding: 28px 12px; color: var(--text-secondary); font-size: 13px; }
+
+	/* =========================================
        CSS: TOAST NOTIFICATIONS
        ========================================= */
     #toast-container {
@@ -811,13 +854,22 @@
       <option value="medium">🟡 Medium</option>
       <option value="high">🔴 High</option>
     </select>
+
+    <select id="deadline-filter" title="Filter berdasarkan status tenggat">
+      <option value="all">📅 Semua Tenggat</option>
+      <option value="overdue">🔴 Terlambat (Overdue)</option>
+      <option value="due-soon">🟡 Mendekati Tenggat (≤7 Hari)</option>
+      <option value="active">🔵 Aktif (>7 Hari)</option>
+      <option value="done">🟢 Selesai</option>
+    </select>
 	
-	<div class="view-switcher" role="group" aria-label="Pilih tampilan">
+    <div class="view-switcher" role="group" aria-label="Pilih tampilan">
       <button type="button" class="view-btn active" id="btn-view-board">🗂️ Papan</button>
       <button type="button" class="view-btn" id="btn-view-table">📋 Tabel</button>
     </div>
 	
 	<div class="header-actions">
+	  <button class="header-btn" id="btn-activity-log" title="Lihat Riwayat Aktivitas Tim">📜 Riwayat</button>
       <button class="header-btn" id="btn-theme-toggle" title="Ganti Mode Terang / Gelap">☀️</button>
 	<div class="btn-group" role="group" aria-label="Ekspor dan Impor Data">
         <button type="button" class="btn-group-item" id="btn-export-csv" title="Unduh Laporan Excel (.CSV)">📊 CSV</button>
@@ -888,10 +940,25 @@
       </form>
     </div>
   </div>
+  
+  <div class="modal-backdrop" id="log-modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="log-modal-title" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2 id="log-modal-title">📜 Jejak Aktivitas Tim</h2>
+        <button type="button" class="btn-icon" id="log-close-btn" title="Tutup">✕</button>
+      </div>
+      <div class="log-list" id="log-list"></div>
+      <div class="form-actions" style="margin-top: 14px;">
+        <button type="button" class="btn secondary" id="log-clear-btn">🗑️ Bersihkan Riwayat</button>
+        <button type="button" class="btn primary" id="log-done-btn">Tutup</button>
+      </div>
+    </div>
+  </div>
 
   <div id="stats-bar">
     <div class="stat-item">Total: <span class="stat-value" id="stat-total">0</span></div>
     <div class="stat-item">Overdue: <span class="stat-value" id="stat-overdue" style="color:var(--danger)">0</span></div>
+    <div class="stat-item">Due Soon: <span class="stat-value" id="stat-due-soon" style="color:var(--warning)">0</span></div>
     <div class="stat-item">Done: <span class="stat-value" id="stat-done" style="color:var(--success)">0</span></div>
     <div class="stat-item">Completion: <span class="stat-value stat-highlight" id="stat-rate">0%</span></div>
   </div>
@@ -963,8 +1030,8 @@
       syncStatusEl.className = 'sync-badge';
     }
 
-    let state = { columns: [], nextColId: 1, nextCardId: 1 };
-    let filterState = { text: '', priority: 'all' };
+    let state = { columns: [], nextColId: 1, nextCardId: 1, logs: [] };
+    let filterState = { text: '', priority: 'all', deadline: 'all' };
 	let currentView = 'board'; // 'board' | 'table'
 	let dragData = null;
 	let editingTarget = null;
@@ -972,6 +1039,41 @@
 	function isDoneColumn(title) {
       return ['done', 'selesai'].includes((title || '').trim().toLowerCase());
     }
+	
+	
+	function getCurrentActor() {
+	  if (auth && auth.currentUser && auth.currentUser.email) {
+		return auth.currentUser.email.split('@')[0];
+	  }
+	  return 'Anggota Tim';
+	}
+
+	function formatTimestamp(isoStr) {
+	  if (!isoStr) return '';
+	  const d = new Date(isoStr);
+	  if (isNaN(d.getTime())) return '';
+	  return d.toLocaleDateString('id-ID', {
+		day: 'numeric',
+		month: 'short',
+		hour: '2-digit',
+		minute: '2-digit'
+	  });
+	}
+
+	function recordActivity(action, target, detail = '') {
+	  if (!Array.isArray(state.logs)) state.logs = [];
+	  state.logs.unshift({
+		id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+		actor: getCurrentActor(),
+		action,
+		target: target || '',
+		detail,
+		timestamp: new Date().toISOString()
+	  });
+	  if (state.logs.length > 50) {
+		state.logs = state.logs.slice(0, 50);
+	  }
+	}
 
 	// 3. Memuat data otomatis dari Firebase (Real-time)
     let connectedRef = null;
@@ -1126,6 +1228,27 @@
       if (parts.length !== 3) return null;
       return new Date(parts[0], parts[1] - 1, parts[2]);
     }
+	
+	function getDeadlineStatus(dueStr, isDoneCol) {
+      if (isDoneCol) return { status: 'done', label: 'Selesai', diffDays: null };
+      const dueDate = parseLocalDate(dueStr);
+      if (!dueDate) return { status: 'none', label: '-', diffDays: null };
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((dueDate - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return { status: 'overdue', label: `Terlambat ${Math.abs(diffDays)} hari`, diffDays };
+      }
+      if (diffDays === 0) {
+        return { status: 'due-soon', label: 'Hari ini', diffDays: 0 };
+      }
+      if (diffDays <= 7) {
+        return { status: 'due-soon', label: `H-${diffDays}`, diffDays };
+      }
+      return { status: 'active', label: `Sisa ${diffDays} hari`, diffDays };
+    }
 
     function formatDisplayDate(dateStr) {
       const date = parseLocalDate(dateStr);
@@ -1190,15 +1313,12 @@
         const isDoneCol = isDoneColumn(col.title);
 
         col.cards.forEach(card => {
-          if (!applyFilters(card.title, card.contractNo, card.priority)) return;
+          if (!applyFilters(card, isDoneCol)) return;
 
-          const dueDate = parseLocalDate(card.due);
-          let deadlineStatus = '-';
-          if (isDoneCol) {
-            deadlineStatus = 'Selesai';
-          } else if (dueDate) {
-            deadlineStatus = dueDate < today ? 'Terlambat (Overdue)' : 'Aktif';
-          }
+          const deadlineInfo = getDeadlineStatus(card.due, isDoneCol);
+          const deadlineStatus = deadlineInfo.status === 'due-soon'
+            ? `Mendekati Tenggat (${deadlineInfo.label})`
+            : deadlineInfo.label;
 
           const row = [
             rowNum++,
@@ -1304,7 +1424,9 @@
             durationDays: validDuration,
             desc: c.desc ? c.desc.toString() : '',
             priority: ['low', 'medium', 'high'].includes(c.priority) ? c.priority : 'medium',
-            due: calculatedDue
+            due: calculatedDue,
+			updatedBy: c.updatedBy ? c.updatedBy.toString() : '',
+			updatedAt: c.updatedAt ? c.updatedAt.toString() : ''
           };
         }) : [];
 
@@ -1313,11 +1435,16 @@
 
       if (cleanedColumns.length === 0) return null;
 
-      return {
-        columns: cleanedColumns,
-        nextColId: maxCol + 1,
-        nextCardId: maxCard + 1
-      };
+      const cleanedLogs = Array.isArray(data.logs)
+		? data.logs.filter(l => l && l.action).slice(0, 50)
+		: [];
+
+	  return {
+		columns: cleanedColumns,
+		nextColId: maxCol + 1,
+		nextCardId: maxCard + 1,
+		logs: cleanedLogs
+	  };
     }
 
 	/* =========================================
@@ -1386,9 +1513,10 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       const accentColor = getColumnAccentColor(col.title, colIndex);
       colEl.style.setProperty('--col-accent', accentColor);
 
+      const isDoneCol = isDoneColumn(col.title);
       const totalCards = col.cards.length;
-      const matchedCount = col.cards.filter(c => applyFilters(c.title, c.contractNo, c.priority)).length;
-	  const isFiltering = Boolean(filterState.text.trim()) || filterState.priority !== 'all';
+      const matchedCount = col.cards.filter(c => applyFilters(c, isDoneCol)).length;
+      const isFiltering = Boolean(filterState.text.trim()) || filterState.priority !== 'all' || filterState.deadline !== 'all';
 	  const countLabel = isFiltering ? `${matchedCount}/${totalCards}` : `${totalCards}`;
 	  const isFirstCol = colIndex === 0;
 	  const isLastCol = colIndex === state.columns.length - 1;
@@ -1470,10 +1598,10 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       cardEl.dataset.cardId = card.id;
       cardEl.dataset.colId = colId;
 
-		  const today = new Date(); today.setHours(0,0,0,0);
-		  const dueDate = parseLocalDate(card.due);
-		  const isOverdue = dueDate && dueDate < today && !isDoneCol;
-		  const matchesFilter = applyFilters(card.title, card.contractNo, card.priority);
+		  const deadlineInfo = getDeadlineStatus(card.due, isDoneCol);
+		  const deadlineClass = (deadlineInfo.status === 'overdue' || deadlineInfo.status === 'due-soon') ? deadlineInfo.status : '';
+		  const deadlineTag = (deadlineInfo.status === 'overdue' || deadlineInfo.status === 'due-soon') ? ` (${deadlineInfo.label})` : '';
+		  const matchesFilter = applyFilters(card, isDoneCol);
 
 		  const currentColIdx = state.columns.findIndex(c => c.id === colId);
 		  const canMoveLeft = currentColIdx > 0;
@@ -1519,8 +1647,9 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         <div class="card-desc">${escapeHtml(card.desc)}</div>` : ''}
         <div class="card-meta">
           <span class="badge ${card.priority}">${card.priority}</span>
-          ${card.due ? `<span class="due-date ${isOverdue ? 'overdue' : ''}">Target: ${formatDisplayDate(card.due)}</span>` : ''}
+          ${card.due ? `<span class="due-date ${deadlineClass}">Target: ${formatDisplayDate(card.due)}${deadlineTag}</span>` : ''}
         </div>
+        ${card.updatedBy ? `<div class="card-audit"><span>✍️ ${escapeHtml(card.updatedBy)}</span><span>${formatTimestamp(card.updatedAt)}</span></div>` : ''}
       `;
 
       cardEl.addEventListener('dragstart', handleDragStart);
@@ -1615,7 +1744,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 		const isDoneCol = isDoneColumn(col.title);
 
 		col.cards.forEach(card => {
-		  if (!applyFilters(card.title, card.contractNo, card.priority)) return;
+		  if (!applyFilters(card, isDoneCol)) return;
 		  items.push({ card, col, colIdx, accentColor, isDoneCol });
 		});
 	  });
@@ -1656,8 +1785,9 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 	  }
 
 	  const rows = items.map(({ card, col, accentColor, isDoneCol }) => {
-		const dueDate = parseLocalDate(card.due);
-		const isOverdue = dueDate && dueDate < today && !isDoneCol;
+		const deadlineInfo = getDeadlineStatus(card.due, isDoneCol);
+        const deadlineClass = (deadlineInfo.status === 'overdue' || deadlineInfo.status === 'due-soon') ? deadlineInfo.status : '';
+        const deadlineTag = (deadlineInfo.status === 'overdue' || deadlineInfo.status === 'due-soon') ? ` (${deadlineInfo.label})` : '';
 
 		const statusOptions = state.columns.map(c =>
 		  `<option value="${escapeHtml(c.id)}" ${c.id === col.id ? 'selected' : ''}>${escapeHtml(c.title)}</option>`
@@ -1679,7 +1809,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
             <td>${(card.durationDays !== null && card.durationDays !== undefined) ? `${card.durationDays} hari` : '—'}</td>
             <td>
               ${card.due
-                ? `<span class="due-date ${isOverdue ? 'overdue' : ''}">${formatDisplayDate(card.due)}</span>`
+                ? `<span class="due-date ${deadlineClass}">${formatDisplayDate(card.due)}${deadlineTag}</span>`
                 : '—'}
             </td>
             <td><span class="badge ${card.priority}">${card.priority}</span></td>
@@ -1716,13 +1846,15 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 	  `;
 	}
 
-    function applyFilters(title, contractNo, priority) {
+    function applyFilters(card, isDoneCol = false) {
       const q = filterState.text.toLowerCase();
       const textMatch = !q
-        || title.toLowerCase().includes(q)
-        || (contractNo && contractNo.toLowerCase().includes(q));
-      const prioMatch = filterState.priority === 'all' || priority === filterState.priority;
-      return textMatch && prioMatch;
+        || (card.title && card.title.toLowerCase().includes(q))
+        || (card.contractNo && card.contractNo.toLowerCase().includes(q));
+      const prioMatch = filterState.priority === 'all' || card.priority === filterState.priority;
+      const deadlineInfo = getDeadlineStatus(card.due, isDoneCol);
+      const deadlineMatch = filterState.deadline === 'all' || deadlineInfo.status === filterState.deadline;
+      return textMatch && prioMatch && deadlineMatch;
     }
 
     /* =========================================
@@ -1731,7 +1863,9 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
     function addColumn() {
       const id = `c${state.nextColId++}`;
       state.columns.push({ id, title: 'New Column', cards: [] });
-      saveState(); render();
+      recordActivity('Menambah kolom baru', 'New Column');
+      saveState();
+      render();
     }
 
 	function moveColumn(colId, direction) {
@@ -1755,7 +1889,10 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 	  if (cardIndex === -1) return;
 
 	  const [movedCard] = sourceCol.cards.splice(cardIndex, 1);
+	  movedCard.updatedBy = getCurrentActor();
+	  movedCard.updatedAt = new Date().toISOString();
 	  targetCol.cards.push(movedCard);
+	  recordActivity('Memindahkan kartu', movedCard.title, `dari "${sourceCol.title}" ke "${targetCol.title}"`);
 	  saveState();
 	  render();
 	}
@@ -1788,7 +1925,9 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       if (col.cards.length > 0) return showToast('Kolom harus kosong sebelum dihapus.', 'warning');
       if (!confirm(`Hapus kolom "${col.title}"?`)) return;
       state.columns = state.columns.filter(c => c.id !== colId);
-      saveState(); render();
+      recordActivity('Menghapus kolom', col.title);
+      saveState();
+      render();
     }
 
     function startRename(el, colId) {
@@ -1802,7 +1941,11 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
 
       const finish = () => {
         const val = input.value.trim();
-        if (val) col.title = val;
+        if (val && val !== col.title) {
+          const oldTitle = col.title;
+          col.title = val;
+          recordActivity('Mengubah nama kolom', val, `dari "${oldTitle}"`);
+        }
         el.innerHTML = escapeHtml(col.title);
         saveState();
         render();
@@ -1844,6 +1987,8 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         : null;
 
       const col = state.columns.find(c => c.id === colId);
+      if (!col) return;
+
       const newCard = {
         id: `k${state.nextCardId++}`,
         title,
@@ -1852,19 +1997,28 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         durationDays,
         desc: form.querySelector('[data-field="desc"]').value.trim(),
         priority: form.querySelector('[data-field="priority"]').value,
-        due: calculatedDue
+        due: calculatedDue,
+        updatedBy: getCurrentActor(),
+        updatedAt: new Date().toISOString()
       };
       col.cards.push(newCard);
-      saveState(); render();
+      recordActivity('Membuat kartu baru', title, `di kolom "${col.title}"`);
+      saveState();
+      render();
     }
 
     function deleteCard(colId, cardId) {
-	  if (!confirm('Hapus kartu ini?')) return;
-	  const col = state.columns.find(c => c.id === colId);
-	  if (!col) return;
-	  col.cards = col.cards.filter(c => c.id !== cardId);
-	  saveState(); render();
-	}
+      if (!confirm('Hapus kartu ini?')) return;
+      const col = state.columns.find(c => c.id === colId);
+      if (!col) return;
+      const deletedCard = col.cards.find(c => c.id === cardId);
+      col.cards = col.cards.filter(c => c.id !== cardId);
+      if (deletedCard) {
+        recordActivity('Menghapus kartu', deletedCard.title, `dari kolom "${col.title}"`);
+      }
+      saveState();
+      render();
+    }
 
     /* =========================================
        SECTION: EDIT CARD MODAL
@@ -1953,6 +2107,12 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       card.priority = editPrioritySelect.value;
       card.due = calculatedDue;
       card.desc = editDescInput.value.trim();
+	  card.updatedBy = getCurrentActor();
+	  card.updatedAt = new Date().toISOString();
+	  const moveNote = targetColId !== editingTarget.colId
+		? `dan dipindah ke "${targetCol.title}"`
+		: `di kolom "${targetCol.title}"`;
+	  recordActivity('Mengedit kartu', card.title, moveNote);
 
       if (targetColId !== editingTarget.colId) {
         sourceCol.cards.splice(cardIndex, 1);
@@ -2034,28 +2194,34 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       filterState.priority = e.target.value;
       render();
     });
+	
+	document.getElementById('deadline-filter').addEventListener('change', (e) => {
+      filterState.deadline = e.target.value;
+      render();
+    });
 
     function updateStats() {
-      let total = 0, done = 0, overdue = 0;
-      const today = new Date(); today.setHours(0,0,0,0);
+      let total = 0, done = 0, overdue = 0, dueSoon = 0;
 
       state.columns.forEach(col => {
         const isDoneCol = isDoneColumn(col.title);
         col.cards.forEach(c => {
           total++;
-          if (isDoneCol) done++;
-          const dueDate = parseLocalDate(c.due);
-          if (dueDate && dueDate < today && !isDoneCol) overdue++;
+          const info = getDeadlineStatus(c.due, isDoneCol);
+          if (info.status === 'done') done++;
+          if (info.status === 'overdue') overdue++;
+          if (info.status === 'due-soon') dueSoon++;
         });
       });
 
       const rate = total > 0 ? ((done / total) * 100).toFixed(1) : '0.0';
       document.getElementById('stat-total').textContent = total;
       document.getElementById('stat-overdue').textContent = overdue;
+      document.getElementById('stat-due-soon').textContent = dueSoon;
       document.getElementById('stat-done').textContent = done;
       document.getElementById('stat-rate').textContent = `${rate}%`;
     }
-
+	
     /* =========================================
        SECTION: UTILS & INIT
        ========================================= */
@@ -2079,6 +2245,49 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         toast.addEventListener('transitionend', () => toast.remove(), { once: true });
       }, duration);
     }
+	
+	const logModal = document.getElementById('log-modal');
+    const logListEl = document.getElementById('log-list');
+
+    function openLogModal() {
+      const logs = Array.isArray(state.logs) ? state.logs : [];
+      if (logs.length === 0) {
+        logListEl.innerHTML = '<div class="log-empty">Belum ada riwayat aktivitas tim yang tercatat.</div>';
+      } else {
+        logListEl.innerHTML = logs.map(item => `
+          <div class="log-item">
+            <div class="log-item-header">
+              <span class="log-actor">👤 ${escapeHtml(item.actor)}</span>
+              <span class="log-time">${formatTimestamp(item.timestamp)}</span>
+            </div>
+            <div>${escapeHtml(item.action)} <strong>${escapeHtml(item.target)}</strong> ${escapeHtml(item.detail || '')}</div>
+          </div>
+        `).join('');
+      }
+      logModal.classList.add('active');
+      logModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLogModal() {
+      logModal.classList.remove('active');
+      logModal.setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('btn-activity-log').addEventListener('click', openLogModal);
+    document.getElementById('log-close-btn').addEventListener('click', closeLogModal);
+    document.getElementById('log-done-btn').addEventListener('click', closeLogModal);
+    logModal.addEventListener('click', (e) => {
+      if (e.target === logModal) closeLogModal();
+    });
+    document.getElementById('log-clear-btn').addEventListener('click', () => {
+      if (!state.logs || state.logs.length === 0) return;
+      if (confirm('Hapus seluruh riwayat aktivitas tim?')) {
+        state.logs = [];
+        saveState();
+        openLogModal();
+        showToast('Riwayat aktivitas telah dibersihkan.', 'info');
+      }
+    });
 
 	/* =========================================
        SECTION: AUTHENTICATION (LOGIN / LOGOUT)
@@ -2137,7 +2346,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
           logoutBtn.hidden = true;
           syncStatusEl.textContent = '🔒 Menunggu Login';
           syncStatusEl.className = 'sync-badge';
-          state = { columns: [], nextColId: 1, nextCardId: 1 };
+          state = { columns: [], nextColId: 1, nextCardId: 1, logs: [] };
           render();
           updateStats();
         }
