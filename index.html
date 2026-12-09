@@ -89,12 +89,11 @@
     /* =========================================
        CSS: HEADER & FILTERS
        ========================================= */
-  header {
-      padding: 16px 20px;
+    header {
+      padding: 12px 20px;
       display: flex;
+      flex-direction: column;
       gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
       background: var(--bg-secondary);
       border-bottom: 1px solid var(--glass-border);
       flex-shrink: 0;
@@ -102,38 +101,74 @@
       backdrop-filter: blur(10px);
     }
 
-    header input, header select {
-      padding: 9px 12px;
+    .header-top,
+    .header-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-top {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .header-brand {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .header-session,
+    .filter-group,
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-group {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    header input,
+    header select {
+      height: 36px;
+      padding: 0 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--glass-border);
       background: var(--glass-bg);
       color: var(--text-primary);
       font-family: inherit;
+      font-size: 13px;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-    header input { flex: 1; min-width: 200px; }
-    header input:focus, header select:focus {
+    header select { cursor: pointer; }
+    header input { flex: 1; min-width: 210px; max-width: 360px; }
+    header input:focus,
+    header select:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
     }
- 
- .header-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-left: auto;
-    }
+
     .sync-badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 11px;
+      height: 30px;
+      padding: 0 11px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 500;
-      line-height: 1.2;
       background: rgba(245, 158, 11, 0.14);
       border: 1px solid rgba(245, 158, 11, 0.35);
       color: #fcd34d;
@@ -149,8 +184,10 @@
       border-color: rgba(239, 68, 68, 0.35);
       color: #fca5a5;
     }
+
     .header-btn {
-      padding: 7px 10px;
+      height: 36px;
+      padding: 0 12px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-sm);
@@ -158,12 +195,16 @@
       cursor: pointer;
       font-family: inherit;
       font-size: 13px;
-      line-height: 1.2;
       white-space: nowrap;
       transition: background 0.2s, border-color 0.2s;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+    }
+    .header-btn.compact {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
     }
     .header-btn:hover { background: var(--glass-hover); border-color: var(--accent); }
 
@@ -335,21 +376,32 @@
     .card.dragging { opacity: 0.4; transform: scale(0.95) rotate(2deg); box-shadow: none; }
     .card.filtered { opacity: 0.15; pointer-events: none; filter: grayscale(0.8); transform: scale(0.95); }
 
-	.card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; padding-right: 152px; }
-    .card-title { font-weight: 500; flex: 1; word-break: break-word; }
+	.card-header { margin-bottom: 6px; }
+    .card-title { font-weight: 600; font-size: 14.5px; line-height: 1.4; word-break: break-word; }
     .card.done .card-title { text-decoration: line-through; color: var(--text-secondary); }
     .card.done { background: rgba(255,255,255,0.01); border-color: rgba(255,255,255,0.03); }
+    .card.archived { border-style: dashed; opacity: 0.82; }
+    .badge.archived-tag { background: rgba(148, 163, 184, 0.16); color: var(--text-secondary); }
 
     .card-actions {
-      position: absolute; top: 8px; right: 8px;
-      display: flex; gap: 3px; opacity: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--glass-border);
+      opacity: 0.55;
       transition: opacity 0.2s;
     }
-    .card:hover .card-actions { opacity: 1; }
+    .card:hover .card-actions,
+    .card:focus-within .card-actions { opacity: 1; }
+    .card-action-group { display: flex; align-items: center; gap: 4px; }
     .card-action-btn {
-      border: none; border-radius: 4px; padding: 2px 5px; cursor: pointer;
-      font-size: 12px; transition: background 0.2s, color 0.2s;
+      border: none; border-radius: 5px; padding: 3px 6px; cursor: pointer;
+      font-size: 12px; line-height: 1.2; transition: background 0.2s, color 0.2s;
     }
+	
     .card-edit {
       background: rgba(99, 102, 241, 0.15); color: #a5b4fc;
     }
@@ -814,9 +866,13 @@
 
     /* Responsive */
     @media (max-width: 768px) {
-      header { flex-direction: column; align-items: stretch; }
+      header { padding: 12px 16px; }
+      .filter-group { width: 100%; }
+      header input { max-width: none; width: 100%; flex: 1 1 100%; }
+      .filter-group select { flex: 1; }
+      .toolbar-actions { width: 100%; justify-content: space-between; }
+      .view-switcher { flex: 1; }
       .view-btn { flex: 1; }
-      .header-actions { margin-left: 0; justify-content: flex-end; margin-top: 4px; }
       #board { padding: 16px; }
       .column { flex: 0 0 85vw; }
       #add-col-btn { flex: 0 0 85vw; }
@@ -847,41 +903,49 @@
   </div>
   
   <header>
-    <input type="text" id="search-input" placeholder="🔍 Cari judul atau nomor kontrak...">
-    <select id="priority-filter">
-      <option value="all">📊 Semua Prioritas</option>
-      <option value="low">🟢 Low</option>
-      <option value="medium">🟡 Medium</option>
-      <option value="high">🔴 High</option>
-    </select>
-
-    <select id="deadline-filter" title="Filter berdasarkan status tenggat">
-      <option value="all">📅 Semua Tenggat</option>
-      <option value="overdue">🔴 Terlambat (Overdue)</option>
-      <option value="due-soon">🟡 Mendekati Tenggat (≤7 Hari)</option>
-      <option value="active">🔵 Aktif (>7 Hari)</option>
-      <option value="done">🟢 Selesai</option>
-    </select>
-	
-    <div class="view-switcher" role="group" aria-label="Pilih tampilan">
-      <button type="button" class="view-btn active" id="btn-view-board">🗂️ Papan</button>
-      <button type="button" class="view-btn" id="btn-view-table">📋 Tabel</button>
-    </div>
-	
-	<div class="header-actions">
-	  <button class="header-btn" id="btn-activity-log" title="Lihat Riwayat Aktivitas Tim">📜 Riwayat</button>
-      <button class="header-btn" id="btn-theme-toggle" title="Ganti Mode Terang / Gelap">☀️</button>
-	<div class="btn-group" role="group" aria-label="Ekspor dan Impor Data">
-        <button type="button" class="btn-group-item" id="btn-export-csv" title="Unduh Laporan Excel (.CSV)">📊 CSV</button>
-        <button type="button" class="btn-group-item" id="btn-export" title="Ekspor Cadangan JSON">📤 JSON</button>
-        <button type="button" class="btn-group-item" id="btn-import" title="Impor Cadangan JSON">📥 Impor</button>
+    <div class="header-top">
+      <div class="header-brand">🗂️ Personal Tow Board</div>
+      <div class="header-session">
+        <span class="sync-badge" id="sync-status">⏳ Menghubungkan...</span>
+        <span class="user-badge" id="user-display" hidden></span>
+        <button type="button" class="header-btn compact" id="btn-theme-toggle" title="Ganti Mode Terang / Gelap">☀️</button>
+        <button type="button" class="header-btn compact" id="btn-logout" title="Keluar dari akun" hidden>🚪 Keluar</button>
       </div>
-      <input type="file" id="file-import" accept=".json" hidden>
-      <span class="sync-badge" id="sync-status">⏳ Menghubungkan...</span>
-      <span class="user-badge" id="user-display" hidden></span>
-      <button class="header-btn" id="btn-logout" title="Keluar dari akun" hidden>🚪 Keluar</button>
     </div>
 
+    <div class="header-toolbar">
+      <div class="filter-group">
+        <input type="text" id="search-input" placeholder="🔍 Cari judul atau nomor kontrak...">
+        <select id="priority-filter" title="Filter berdasarkan prioritas">
+          <option value="all">📊 Semua Prioritas</option>
+          <option value="low">🟢 Low</option>
+          <option value="medium">🟡 Medium</option>
+          <option value="high">🔴 High</option>
+        </select>
+        <select id="deadline-filter" title="Filter berdasarkan status tenggat">
+          <option value="all">📅 Semua Tenggat</option>
+          <option value="overdue">🔴 Terlambat (Overdue)</option>
+          <option value="due-soon">🟡 Mendekati Tenggat (≤7 Hari)</option>
+          <option value="active">🔵 Aktif (>7 Hari)</option>
+          <option value="done">🟢 Selesai</option>
+          <option value="archived">📦 Arsip</option>
+        </select>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="view-switcher" role="group" aria-label="Pilih tampilan">
+          <button type="button" class="view-btn active" id="btn-view-board">🗂️ Papan</button>
+          <button type="button" class="view-btn" id="btn-view-table">📋 Tabel</button>
+        </div>
+        <button type="button" class="header-btn" id="btn-activity-log" title="Lihat Riwayat Aktivitas Tim">📜 Riwayat</button>
+        <div class="btn-group" role="group" aria-label="Ekspor dan Impor Data">
+          <button type="button" class="btn-group-item" id="btn-export-csv" title="Unduh Laporan Excel (.CSV)">📊 CSV</button>
+          <button type="button" class="btn-group-item" id="btn-export" title="Ekspor Cadangan JSON">📤 JSON</button>
+          <button type="button" class="btn-group-item" id="btn-import" title="Impor Cadangan JSON">📥 Impor</button>
+        </div>
+        <input type="file" id="file-import" accept=".json" hidden>
+      </div>
+    </div>
   </header>
 
   <main id="board"></main>
@@ -960,6 +1024,7 @@
     <div class="stat-item">Overdue: <span class="stat-value" id="stat-overdue" style="color:var(--danger)">0</span></div>
     <div class="stat-item">Due Soon: <span class="stat-value" id="stat-due-soon" style="color:var(--warning)">0</span></div>
     <div class="stat-item">Done: <span class="stat-value" id="stat-done" style="color:var(--success)">0</span></div>
+    <div class="stat-item">Arsip: <span class="stat-value" id="stat-archived">0</span></div>
     <div class="stat-item">Completion: <span class="stat-value stat-highlight" id="stat-rate">0%</span></div>
   </div>
 
@@ -1425,9 +1490,10 @@
             desc: c.desc ? c.desc.toString() : '',
             priority: ['low', 'medium', 'high'].includes(c.priority) ? c.priority : 'medium',
             due: calculatedDue,
-			updatedBy: c.updatedBy ? c.updatedBy.toString() : '',
-			updatedAt: c.updatedAt ? c.updatedAt.toString() : ''
-          };
+            archived: Boolean(c.archived),
+            updatedBy: c.updatedBy ? c.updatedBy.toString() : '',
+            updatedAt: c.updatedAt ? c.updatedAt.toString() : ''
+          };	
         }) : [];
 
         return { id: col.id, title: col.title.trim(), cards };
@@ -1481,7 +1547,7 @@
       }
     }
 
-const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#a855f7'];
+	const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#a855f7'];
 
     function getColumnAccentColor(title, index) {
       const norm = (title || '').trim().toLowerCase();
@@ -1514,9 +1580,11 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       colEl.style.setProperty('--col-accent', accentColor);
 
       const isDoneCol = isDoneColumn(col.title);
-      const totalCards = col.cards.length;
-      const matchedCount = col.cards.filter(c => applyFilters(c, isDoneCol)).length;
-      const isFiltering = Boolean(filterState.text.trim()) || filterState.priority !== 'all' || filterState.deadline !== 'all';
+      const isArchiveView = filterState.deadline === 'archived';
+      const visibleCards = col.cards.filter(c => isArchiveView ? Boolean(c.archived) : !c.archived);
+      const totalCards = visibleCards.length;
+      const matchedCount = visibleCards.filter(c => applyFilters(c, isDoneCol)).length;
+      const isFiltering = Boolean(filterState.text.trim()) || filterState.priority !== 'all' || (filterState.deadline !== 'all' && !isArchiveView);
 	  const countLabel = isFiltering ? `${matchedCount}/${totalCards}` : `${totalCards}`;
 	  const isFirstCol = colIndex === 0;
 	  const isLastCol = colIndex === state.columns.length - 1;
@@ -1581,7 +1649,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       durationInput.addEventListener('input', handleLiveCalc);
 
       const listEl = colEl.querySelector('.card-list');
-      col.cards.forEach(card => listEl.appendChild(createCardDOM(card, col.id, col.title)));
+      visibleCards.forEach(card => listEl.appendChild(createCardDOM(card, col.id, col.title)));
 
       colEl.addEventListener('dragover', handleDragOver);
       colEl.addEventListener('dragleave', handleDragLeave);
@@ -1593,7 +1661,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
     function createCardDOM(card, colId, colTitle) {
       const isDoneCol = isDoneColumn(colTitle);
       const cardEl = document.createElement('div');
-      cardEl.className = `card ${isDoneCol ? 'done' : ''}`;
+      cardEl.className = `card ${isDoneCol ? 'done' : ''} ${card.archived ? 'archived' : ''}`;	
       cardEl.draggable = true;
       cardEl.dataset.cardId = card.id;
       cardEl.dataset.colId = colId;
@@ -1633,23 +1701,30 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       cardEl.innerHTML = `
         <div class="card-header">
           <div class="card-title">${escapeHtml(card.title)}</div>
-		  <div class="card-actions">
-            <button class="card-action-btn card-move" data-action="move-left" title="Pindah ke kolom sebelumnya" ${!canMoveLeft ? 'disabled' : ''}>◀</button>
-            <button class="card-action-btn card-move" data-action="move-right" title="Pindah ke kolom berikutnya" ${!canMoveRight ? 'disabled' : ''}>▶</button>
-            <button class="card-action-btn card-move" data-action="move-up" title="Geser kartu ke atas" ${!canMoveUp ? 'disabled' : ''}>▲</button>
-            <button class="card-action-btn card-move" data-action="move-down" title="Geser kartu ke bawah" ${!canMoveDown ? 'disabled' : ''}>▼</button>
-            <button class="card-action-btn card-edit" data-action="edit-card" title="Edit kartu">✏️</button>
-            <button class="card-action-btn card-delete" data-action="delete-card" title="Hapus kartu">✕</button>
-          </div>
         </div>
         ${contractInfoHtml}
         ${card.desc ? `<button class="card-desc-toggle" data-action="toggle-desc">Lihat deskripsi</button>
         <div class="card-desc">${escapeHtml(card.desc)}</div>` : ''}
         <div class="card-meta">
           <span class="badge ${card.priority}">${card.priority}</span>
+          ${card.archived ? '<span class="badge archived-tag">📦 Diarsipkan</span>' : ''}
           ${card.due ? `<span class="due-date ${deadlineClass}">Target: ${formatDisplayDate(card.due)}${deadlineTag}</span>` : ''}
         </div>
         ${card.updatedBy ? `<div class="card-audit"><span>✍️ ${escapeHtml(card.updatedBy)}</span><span>${formatTimestamp(card.updatedAt)}</span></div>` : ''}
+        <div class="card-actions">
+          <div class="card-action-group">
+            <button class="card-action-btn card-move" data-action="move-left" title="Pindah ke kolom sebelumnya" ${!canMoveLeft ? 'disabled' : ''}>◀</button>
+            <button class="card-action-btn card-move" data-action="move-right" title="Pindah ke kolom berikutnya" ${!canMoveRight ? 'disabled' : ''}>▶</button>
+            <button class="card-action-btn card-move" data-action="move-up" title="Geser kartu ke atas" ${!canMoveUp ? 'disabled' : ''}>▲</button>
+            <button class="card-action-btn card-move" data-action="move-down" title="Geser kartu ke bawah" ${!canMoveDown ? 'disabled' : ''}>▼</button>
+          </div>
+          <div class="card-action-group">
+            <button class="card-action-btn card-move" data-action="duplicate-card" title="Duplikat kartu">📋</button>
+            <button class="card-action-btn card-move" data-action="archive-card" title="${card.archived ? 'Pulihkan dari arsip' : 'Arsipkan kartu'}">${card.archived ? '📤' : '📦'}</button>
+            <button class="card-action-btn card-edit" data-action="edit-card" title="Edit kartu">✏️</button>
+            <button class="card-action-btn card-delete" data-action="delete-card" title="Hapus kartu">✕</button>
+          </div>
+        </div>
       `;
 
       cardEl.addEventListener('dragstart', handleDragStart);
@@ -1681,6 +1756,14 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         e.stopPropagation();
         openEditModal(colId, card.id);
       };
+      cardEl.querySelector('[data-action="duplicate-card"]').onclick = (e) => {
+        e.stopPropagation();
+        duplicateCard(colId, card.id);
+      };
+      cardEl.querySelector('[data-action="archive-card"]').onclick = (e) => {
+        e.stopPropagation();
+        toggleArchiveCard(colId, card.id);
+      };
       cardEl.querySelector('[data-action="delete-card"]').onclick = (e) => {
         e.stopPropagation();
         deleteCard(colId, card.id);
@@ -1708,6 +1791,8 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       if (!btn) return;
       const { action, colId, cardId } = btn.dataset;
       if (action === 'edit-card' && colId && cardId) openEditModal(colId, cardId);
+      if (action === 'duplicate-card' && colId && cardId) duplicateCard(colId, cardId);
+      if (action === 'archive-card' && colId && cardId) toggleArchiveCard(colId, cardId);
       if (action === 'delete-card' && colId && cardId) deleteCard(colId, cardId);
     });
 
@@ -1815,6 +1900,8 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
             <td><span class="badge ${card.priority}">${card.priority}</span></td>
             <td>
               <div class="table-actions">
+                <button type="button" class="card-action-btn card-move" data-action="duplicate-card" data-col-id="${escapeHtml(col.id)}" data-card-id="${escapeHtml(card.id)}" title="Duplikat">📋</button>
+                <button type="button" class="card-action-btn card-move" data-action="archive-card" data-col-id="${escapeHtml(col.id)}" data-card-id="${escapeHtml(card.id)}" title="${card.archived ? 'Pulihkan' : 'Arsipkan'}">${card.archived ? '📤' : '📦'}</button>
                 <button type="button" class="card-action-btn card-edit" data-action="edit-card" data-col-id="${escapeHtml(col.id)}" data-card-id="${escapeHtml(card.id)}" title="Edit">✏️</button>
                 <button type="button" class="card-action-btn card-delete" data-action="delete-card" data-col-id="${escapeHtml(col.id)}" data-card-id="${escapeHtml(card.id)}" title="Hapus">✕</button>
               </div>
@@ -1852,6 +1939,12 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
         || (card.title && card.title.toLowerCase().includes(q))
         || (card.contractNo && card.contractNo.toLowerCase().includes(q));
       const prioMatch = filterState.priority === 'all' || card.priority === filterState.priority;
+
+      if (filterState.deadline === 'archived') {
+        return Boolean(card.archived) && textMatch && prioMatch;
+      }
+      if (card.archived) return false;
+
       const deadlineInfo = getDeadlineStatus(card.due, isDoneCol);
       const deadlineMatch = filterState.deadline === 'all' || deadlineInfo.status === filterState.deadline;
       return textMatch && prioMatch && deadlineMatch;
@@ -2018,6 +2111,52 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       }
       saveState();
       render();
+    }
+
+    function duplicateCard(colId, cardId) {
+      const col = state.columns.find(c => c.id === colId);
+      if (!col) return;
+      const cardIdx = col.cards.findIndex(c => c.id === cardId);
+      if (cardIdx === -1) return;
+
+      const original = col.cards[cardIdx];
+      const clonedCard = {
+        ...original,
+        id: `k${state.nextCardId++}`,
+        title: `${original.title} (Salinan)`,
+        archived: false,
+        updatedBy: getCurrentActor(),
+        updatedAt: new Date().toISOString()
+      };
+
+      col.cards.splice(cardIdx + 1, 0, clonedCard);
+      recordActivity('Menduplikasi kartu', clonedCard.title, `di kolom "${col.title}"`);
+      saveState();
+      render();
+      showToast('Kartu berhasil diduplikasi.', 'success');
+    }
+
+    function toggleArchiveCard(colId, cardId) {
+      const col = state.columns.find(c => c.id === colId);
+      if (!col) return;
+      const card = col.cards.find(c => c.id === cardId);
+      if (!card) return;
+
+      card.archived = !card.archived;
+      card.updatedBy = getCurrentActor();
+      card.updatedAt = new Date().toISOString();
+
+      recordActivity(
+        card.archived ? 'Mengarsipkan kartu' : 'Memulihkan kartu dari arsip',
+        card.title,
+        `di kolom "${col.title}"`
+      );
+      saveState();
+      render();
+      showToast(
+        card.archived ? 'Kartu dipindahkan ke arsip.' : 'Kartu dipulihkan ke papan utama.',
+        'info'
+      );
     }
 
     /* =========================================
@@ -2201,11 +2340,15 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
     });
 
     function updateStats() {
-      let total = 0, done = 0, overdue = 0, dueSoon = 0;
+      let total = 0, done = 0, overdue = 0, dueSoon = 0, archived = 0;
 
       state.columns.forEach(col => {
         const isDoneCol = isDoneColumn(col.title);
         col.cards.forEach(c => {
+          if (c.archived) {
+            archived++;
+            return;
+          }
           total++;
           const info = getDeadlineStatus(c.due, isDoneCol);
           if (info.status === 'done') done++;
@@ -2219,6 +2362,7 @@ const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4
       document.getElementById('stat-overdue').textContent = overdue;
       document.getElementById('stat-due-soon').textContent = dueSoon;
       document.getElementById('stat-done').textContent = done;
+      document.getElementById('stat-archived').textContent = archived;
       document.getElementById('stat-rate').textContent = `${rate}%`;
     }
 	
