@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Personal Tow Board</title>
+  <title>Personal TOW Board</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -253,6 +253,17 @@
       border-color: rgba(99, 102, 241, 0.5);
       animation: pulse-drop 1.5s infinite;
     }
+    .column.col-dragging {
+      opacity: 0.45;
+      border-style: dashed;
+      border-color: var(--accent);
+    }
+    .column.col-drop-before {
+      box-shadow: -5px 0 0 0 var(--accent), var(--shadow-card);
+    }
+    .column.col-drop-after {
+      box-shadow: 5px 0 0 0 var(--accent), var(--shadow-card);
+    }
     @keyframes pulse-drop {
       0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.2); }
       50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
@@ -265,6 +276,10 @@
       margin-bottom: 12px;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--glass-border);
+      cursor: grab;
+    }
+    .col-header:active {
+      cursor: grabbing;
     }
     .col-title-wrap {
       display: flex;
@@ -375,6 +390,8 @@
     .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); background: var(--glass-hover); }
     .card.dragging { opacity: 0.4; transform: scale(0.95) rotate(2deg); box-shadow: none; }
     .card.filtered { opacity: 0.15; pointer-events: none; filter: grayscale(0.8); transform: scale(0.95); }
+    .card.card-drop-before { box-shadow: 0 -3px 0 0 var(--accent), var(--shadow-card); }
+    .card.card-drop-after { box-shadow: 0 3px 0 0 var(--accent), var(--shadow-card); }
 
 	.card-header { margin-bottom: 6px; }
     .card-title { font-weight: 600; font-size: 14.5px; line-height: 1.4; word-break: break-word; }
@@ -675,12 +692,14 @@
       color: var(--text-secondary);
     }
 
-    .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 4px; }
     .btn { padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer; font-family: inherit; font-weight: 500; }
     .btn.primary { background: var(--accent); color: white; }
     .btn.primary:hover { background: #4f46e5; }
     .btn.secondary { background: transparent; border: 1px solid var(--glass-border); color: var(--text-secondary); }
     .btn.secondary:hover { background: var(--glass-hover); color: var(--text-primary); }
+    .btn.danger { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: var(--danger); }
+    .btn.danger:hover { background: var(--danger); color: #ffffff; }
 
     .modal-backdrop {
       position: fixed; inset: 0;
@@ -712,6 +731,57 @@
     .form-group { display: flex; flex-direction: column; gap: 5px; }
     .form-group label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .color-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-form input[type="color"] {
+      width: 48px;
+      height: 36px;
+      padding: 2px;
+      cursor: pointer;
+    }
+    .checkbox-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .checkbox-card:hover {
+      border-color: var(--accent);
+      background: var(--glass-hover);
+    }
+    .modal-form input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      padding: 0;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .checkbox-card-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .checkbox-card-text strong {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .checkbox-card-text span {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
 
     /* =========================================
        CSS: STATS BAR
@@ -930,7 +1000,7 @@
   
   <header>
     <div class="header-top">
-      <div class="header-brand">🗂️ Personal Tow Board</div>
+      <div class="header-brand">🗂️ Personal TOW Board</div>
       <div class="header-session">
         <span class="sync-badge" id="sync-status">⏳ Menghubungkan...</span>
         <span class="user-badge" id="user-display" hidden></span>
@@ -1045,6 +1115,43 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="col-settings-modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="col-settings-title" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2 id="col-settings-title">⚙️ Pengaturan Kolom</h2>
+        <button type="button" class="btn-icon" id="col-settings-close-btn" title="Tutup">✕</button>
+      </div>
+      <form class="modal-form" id="col-settings-form">
+        <div class="form-group">
+          <label for="col-set-title">Nama Kolom *</label>
+          <input type="text" id="col-set-title" required placeholder="Nama kolom">
+        </div>
+
+        <div class="form-group">
+          <label for="col-set-color">Warna Aksen Kolom</label>
+          <div class="color-picker-row">
+            <input type="color" id="col-set-color" value="#6366f1">
+            <button type="button" class="btn secondary" id="col-set-color-reset" style="padding: 6px 10px; font-size: 12px;">Reset Otomatis</button>
+          </div>
+        </div>
+
+        <label class="checkbox-card" for="col-set-done">
+          <input type="checkbox" id="col-set-done">
+          <div class="checkbox-card-text">
+            <strong>Coret kartu & tandai selesai (seperti kolom Done)</strong>
+            <span>Kartu di kolom ini akan dicoret, tidak dihitung terlambat (overdue), dan masuk hitungan selesai.</span>
+          </div>
+        </label>
+
+        <div class="form-actions">
+          <button type="button" class="btn danger" id="col-settings-delete-btn" style="margin-right: auto;">🗑️ Hapus Kolom</button>
+          <button type="button" class="btn secondary" id="col-settings-cancel-btn">Batal</button>
+          <button type="submit" class="btn primary">Simpan Pengaturan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="stats-bar">
     <div class="stat-item">Total: <span class="stat-value" id="stat-total">0</span></div>
     <div class="stat-item">Overdue: <span class="stat-value" id="stat-overdue" style="color:var(--danger)">0</span></div>
@@ -1125,10 +1232,15 @@
     let filterState = { text: '', priority: 'all', deadline: 'all' };
 	let currentView = 'board'; // 'board' | 'table'
 	let dragData = null;
+	let draggedColId = null;
 	let editingTarget = null;
 	let tableSort = { field: null, dir: 'asc' };
-	function isDoneColumn(title) {
-      return ['done', 'selesai'].includes((title || '').trim().toLowerCase());
+	function isDoneColumn(colOrTitle) {
+      if (colOrTitle && typeof colOrTitle === 'object') {
+        if (typeof colOrTitle.isDone === 'boolean') return colOrTitle.isDone;
+        return ['done', 'selesai'].includes((colOrTitle.title || '').trim().toLowerCase());
+      }
+      return ['done', 'selesai'].includes((colOrTitle || '').trim().toLowerCase());
     }
 	
 	
@@ -1401,7 +1513,7 @@
       let rowNum = 1;
 
       state.columns.forEach(col => {
-        const isDoneCol = isDoneColumn(col.title);
+        const isDoneCol = isDoneColumn(col);
 
         col.cards.forEach(card => {
           if (!applyFilters(card, isDoneCol)) return;
@@ -1522,7 +1634,17 @@
           };	
         }) : [];
 
-        return { id: col.id, title: col.title.trim(), cards };
+        const defaultDone = ['done', 'selesai'].includes(col.title.trim().toLowerCase());
+        const isDone = typeof col.isDone === 'boolean' ? col.isDone : defaultDone;
+        const color = (typeof col.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(col.color)) ? col.color : '';
+
+        return {
+          id: col.id,
+          title: col.title.trim(),
+          isDone,
+          ...(color ? { color } : {}),
+          cards
+        };
       }).filter(Boolean);
 
       if (cleanedColumns.length === 0) return null;
@@ -1575,7 +1697,11 @@
 
 	const CUSTOM_COL_PALETTE = ['#818cf8', '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#a855f7'];
 
-    function getColumnAccentColor(title, index) {
+    function getColumnAccentColor(colOrTitle, index) {
+      if (colOrTitle && typeof colOrTitle === 'object' && colOrTitle.color) {
+        return colOrTitle.color;
+      }
+      const title = typeof colOrTitle === 'object' ? colOrTitle.title : colOrTitle;
       const norm = (title || '').trim().toLowerCase();
       if (norm === 'backlog') return '#94a3b8';
       if (norm === 'to do' || norm === 'todo') return '#38bdf8';
@@ -1602,10 +1728,10 @@
       colEl.className = 'column';
       colEl.dataset.colId = col.id;
 
-      const accentColor = getColumnAccentColor(col.title, colIndex);
+      const accentColor = getColumnAccentColor(col, colIndex);
       colEl.style.setProperty('--col-accent', accentColor);
 
-      const isDoneCol = isDoneColumn(col.title);
+      const isDoneCol = isDoneColumn(col);
       const isArchiveView = filterState.deadline === 'archived';
       const visibleCards = col.cards.filter(c => isArchiveView ? Boolean(c.archived) : !c.archived);
       const totalCards = visibleCards.length;
@@ -1625,6 +1751,7 @@
           <div class="col-actions">
             <button class="btn-icon" data-action="move-col-left" title="Geser kolom ke kiri" ${isFirstCol ? 'disabled' : ''}>◀</button>
             <button class="btn-icon" data-action="move-col-right" title="Geser kolom ke kanan" ${isLastCol ? 'disabled' : ''}>▶</button>
+            <button class="btn-icon" data-action="settings-col" title="Pengaturan kolom">⚙️</button>
             <button class="btn-icon" data-action="rename-col" title="Edit nama kolom">✏️</button>
             <button class="btn-icon danger" data-action="delete-col" title="Hapus kolom">🗑️</button>
           </div>
@@ -1659,6 +1786,7 @@
       titleEl.ondblclick = () => startRename(titleEl, col.id);
 	  colEl.querySelector('[data-action="move-col-left"]').onclick = () => moveColumn(col.id, -1);
       colEl.querySelector('[data-action="move-col-right"]').onclick = () => moveColumn(col.id, 1);
+      colEl.querySelector('[data-action="settings-col"]').onclick = () => openColSettingsModal(col.id);
       colEl.querySelector('[data-action="rename-col"]').onclick = () => startRename(titleEl, col.id);
       colEl.querySelector('[data-action="delete-col"]').onclick = () => deleteColumn(col.id);
       colEl.querySelector('[data-action="open-form"]').onclick = (e) => toggleForm(e.currentTarget, true);
@@ -1677,6 +1805,11 @@
       const listEl = colEl.querySelector('.card-list');
       visibleCards.forEach(card => listEl.appendChild(createCardDOM(card, col.id, col.title)));
 
+      const colHeader = colEl.querySelector('.col-header');
+      colHeader.draggable = true;
+      colHeader.addEventListener('dragstart', (e) => handleColDragStart(e, col.id, colEl));
+      colHeader.addEventListener('dragend', handleColDragEnd);
+
       colEl.addEventListener('dragover', handleDragOver);
       colEl.addEventListener('dragleave', handleDragLeave);
       colEl.addEventListener('drop', handleDrop);
@@ -1685,7 +1818,10 @@
     }
 
     function createCardDOM(card, colId, colTitle) {
-      const isDoneCol = isDoneColumn(colTitle);
+      const currentColIdx = state.columns.findIndex(c => c.id === colId);
+      const currentCol = state.columns[currentColIdx];
+      const isDoneCol = currentCol ? isDoneColumn(currentCol) : isDoneColumn(colTitle);
+
       const cardEl = document.createElement('div');
       cardEl.className = `card ${isDoneCol ? 'done' : ''} ${card.archived ? 'archived' : ''}`;	
       cardEl.draggable = true;
@@ -1697,11 +1833,8 @@
 		  const deadlineTag = (deadlineInfo.status === 'overdue' || deadlineInfo.status === 'due-soon') ? ` (${deadlineInfo.label})` : '';
 		  const matchesFilter = applyFilters(card, isDoneCol);
 
-		  const currentColIdx = state.columns.findIndex(c => c.id === colId);
 		  const canMoveLeft = currentColIdx > 0;
 		  const canMoveRight = currentColIdx !== -1 && currentColIdx < state.columns.length - 1;
-
-		  const currentCol = state.columns[currentColIdx];
 		  const cardIdx = currentCol ? currentCol.cards.findIndex(c => c.id === card.id) : -1;
 		  const canMoveUp = cardIdx > 0;
 		  const canMoveDown = cardIdx !== -1 && currentCol && cardIdx < currentCol.cards.length - 1;
@@ -1851,8 +1984,8 @@
 	  const items = [];
 
 	  state.columns.forEach((col, colIdx) => {
-		const accentColor = getColumnAccentColor(col.title, colIdx);
-		const isDoneCol = isDoneColumn(col.title);
+		const accentColor = getColumnAccentColor(col, colIdx);
+		const isDoneCol = isDoneColumn(col);
 
 		col.cards.forEach(card => {
 		  if (!applyFilters(card, isDoneCol)) return;
@@ -1981,7 +2114,7 @@
        ========================================= */
     function addColumn() {
       const id = `c${state.nextColId++}`;
-      state.columns.push({ id, title: 'New Column', cards: [] });
+      state.columns.push({ id, title: 'New Column', isDone: false, cards: [] });
       recordActivity('Menambah kolom baru', 'New Column');
       saveState();
       render();
@@ -2043,10 +2176,14 @@
       if (!col) return;
       if (col.cards.length > 0) return showToast('Kolom harus kosong sebelum dihapus.', 'warning');
       if (!confirm(`Hapus kolom "${col.title}"?`)) return;
+      if (typeof closeColSettingsModal === 'function' && editingColId === colId) {
+        closeColSettingsModal();
+      }
       state.columns = state.columns.filter(c => c.id !== colId);
       recordActivity('Menghapus kolom', col.title);
       saveState();
       render();
+      showToast(`Kolom "${col.title}" telah dihapus.`, 'info');
     }
 
     function startRename(el, colId) {
@@ -2054,11 +2191,15 @@
       const col = state.columns.find(c => c.id === colId);
       if (!col) return;
 
+      const headerEl = el.closest('.col-header');
+      if (headerEl) headerEl.draggable = false;
+
       el.innerHTML = `<input type="text" value="${escapeHtml(col.title)}">`;
       const input = el.querySelector('input');
       input.focus(); input.select();
 
       const finish = () => {
+        if (headerEl) headerEl.draggable = true;
         const val = input.value.trim();
         if (val && val !== col.title) {
           const oldTitle = col.title;
@@ -2069,6 +2210,7 @@
         saveState();
         render();
       };
+	  
       input.onblur = finish;
       input.onkeydown = (ev) => {
         if (ev.key === 'Enter') input.blur();
@@ -2294,15 +2436,210 @@
     editModal.addEventListener('click', (e) => {
       if (e.target === editModal) closeEditModal();
     });
+    /* =========================================
+       SECTION: COLUMN SETTINGS MODAL
+       ========================================= */
+    const colSettingsModal = document.getElementById('col-settings-modal');
+    const colSettingsForm = document.getElementById('col-settings-form');
+    const colSetTitleInput = document.getElementById('col-set-title');
+    const colSetColorInput = document.getElementById('col-set-color');
+    const colSetColorResetBtn = document.getElementById('col-set-color-reset');
+    const colSetDoneInput = document.getElementById('col-set-done');
+    let editingColId = null;
+    let customColColor = '';
+
+    function openColSettingsModal(colId) {
+      const colIdx = state.columns.findIndex(c => c.id === colId);
+      if (colIdx === -1) return;
+      const col = state.columns[colIdx];
+
+      editingColId = colId;
+      customColColor = col.color || '';
+      colSetTitleInput.value = col.title;
+      colSetColorInput.value = getColumnAccentColor(col, colIdx);
+      colSetDoneInput.checked = isDoneColumn(col);
+
+      colSettingsModal.classList.add('active');
+      colSettingsModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeColSettingsModal() {
+      colSettingsModal.classList.remove('active');
+      colSettingsModal.setAttribute('aria-hidden', 'true');
+      editingColId = null;
+    }
+
+    colSetColorInput.addEventListener('input', () => {
+      customColColor = colSetColorInput.value;
+    });
+
+    colSetColorResetBtn.addEventListener('click', () => {
+      customColColor = '';
+      const colIdx = state.columns.findIndex(c => c.id === editingColId);
+      colSetColorInput.value = getColumnAccentColor({ title: colSetTitleInput.value }, Math.max(0, colIdx));
+      showToast('Warna kolom dikembalikan ke pengaturan otomatis.', 'info');
+    });
+
+    colSettingsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!editingColId) return;
+
+      const col = state.columns.find(c => c.id === editingColId);
+      if (!col) return;
+
+      const newTitle = colSetTitleInput.value.trim();
+      if (!newTitle) {
+        showToast('Nama kolom wajib diisi.', 'warning');
+        colSetTitleInput.focus();
+        return;
+      }
+
+      col.title = newTitle;
+      col.isDone = colSetDoneInput.checked;
+      if (customColColor) {
+        col.color = customColColor;
+      } else {
+        delete col.color;
+      }
+
+      recordActivity(
+        'Mengubah pengaturan kolom',
+        col.title,
+        col.isDone ? '(Mode coret / selesai aktif)' : '(Mode kolom aktif)'
+      );
+      closeColSettingsModal();
+      saveState();
+      render();
+      showToast('Pengaturan kolom disimpan.', 'success');
+    });
+
+  document.getElementById('col-settings-delete-btn').addEventListener('click', () => {
+      if (editingColId) deleteColumn(editingColId);
+    });
+    document.getElementById('col-settings-cancel-btn').addEventListener('click', closeColSettingsModal);
+    document.getElementById('col-settings-close-btn').addEventListener('click', closeColSettingsModal);
+    colSettingsModal.addEventListener('click', (e) => {
+      if (e.target === colSettingsModal) closeColSettingsModal();
+    });
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && editModal.classList.contains('active')) closeEditModal();
+      if (e.key === 'Escape') {
+        if (editModal.classList.contains('active')) closeEditModal();
+        if (colSettingsModal.classList.contains('active')) closeColSettingsModal();
+      }
     });
 
     /* =========================================
        SECTION: DRAG & DROP (HTML5 NATIVE)
        ========================================= */
+    function clearDropIndicators() {
+      document.querySelectorAll('.drop-active, .col-drop-before, .col-drop-after, .card-drop-before, .card-drop-after')
+        .forEach(el => el.classList.remove('drop-active', 'col-drop-before', 'col-drop-after', 'card-drop-before', 'card-drop-after'));
+    }
+
+    function handleColDragStart(e, colId, colEl) {
+      if (e.target.closest('input, button')) {
+        e.preventDefault();
+        return;
+      }
+      draggedColId = colId;
+      dragData = null;
+      colEl.classList.add('col-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'column', colId }));
+      if (e.dataTransfer.setDragImage) {
+        e.dataTransfer.setDragImage(colEl, 24, 24);
+      }
+    }
+
+    function handleColDragEnd() {
+      draggedColId = null;
+      document.querySelectorAll('.column.col-dragging').forEach(el => el.classList.remove('col-dragging'));
+      clearDropIndicators();
+    }
+
+    function reorderColumnByDrop(sourceColId, targetColId, insertAfter) {
+      const fromIdx = state.columns.findIndex(c => c.id === sourceColId);
+      if (fromIdx === -1 || sourceColId === targetColId) return;
+
+      const [movedCol] = state.columns.splice(fromIdx, 1);
+      const targetIdx = state.columns.findIndex(c => c.id === targetColId);
+      if (targetIdx === -1) {
+        state.columns.splice(fromIdx, 0, movedCol);
+        return;
+      }
+
+      const insertIdx = targetIdx + (insertAfter ? 1 : 0);
+      state.columns.splice(insertIdx, 0, movedCol);
+
+      if (insertIdx !== fromIdx) {
+        recordActivity('Menggeser posisi kolom', movedCol.title);
+        saveState();
+      }
+      render();
+    }
+
+    function getCardDropTarget(colEl, clientY, draggedCardId) {
+      const cards = Array.from(colEl.querySelectorAll('.card-list .card'))
+        .filter(el => el.dataset.cardId !== draggedCardId && !el.classList.contains('filtered'));
+
+      if (cards.length === 0) {
+        return { cardEl: null, targetCardId: null, insertAfter: true };
+      }
+
+      for (const cardEl of cards) {
+        const rect = cardEl.getBoundingClientRect();
+        const midY = rect.top + rect.height / 2;
+        if (clientY < midY) {
+          return { cardEl, targetCardId: cardEl.dataset.cardId, insertAfter: false };
+        }
+      }
+
+      const lastCard = cards[cards.length - 1];
+      return { cardEl: lastCard, targetCardId: lastCard.dataset.cardId, insertAfter: true };
+    }
+
+    function moveCardWithPosition(sourceColId, cardId, targetColId, targetCardId, insertAfter) {
+      const sourceCol = state.columns.find(c => c.id === sourceColId);
+      const targetCol = state.columns.find(c => c.id === targetColId);
+      if (!sourceCol || !targetCol) return;
+
+      const fromIdx = sourceCol.cards.findIndex(c => c.id === cardId);
+      if (fromIdx === -1) return;
+
+      const [movedCard] = sourceCol.cards.splice(fromIdx, 1);
+
+      let insertIdx = targetCol.cards.length;
+      if (targetCardId) {
+        const targetIdx = targetCol.cards.findIndex(c => c.id === targetCardId);
+        if (targetIdx !== -1) {
+          insertIdx = targetIdx + (insertAfter ? 1 : 0);
+        }
+      }
+
+      targetCol.cards.splice(insertIdx, 0, movedCard);
+
+      if (sourceColId === targetColId) {
+        if (insertIdx !== fromIdx) {
+          movedCard.updatedBy = getCurrentActor();
+          movedCard.updatedAt = new Date().toISOString();
+          recordActivity('Mengubah urutan kartu', movedCard.title, `di kolom "${targetCol.title}"`);
+          saveState();
+        }
+      } else {
+        movedCard.updatedBy = getCurrentActor();
+        movedCard.updatedAt = new Date().toISOString();
+        recordActivity('Memindahkan kartu', movedCard.title, `dari "${sourceCol.title}" ke "${targetCol.title}"`);
+        saveState();
+      }
+
+      render();
+    }
+
     function handleDragStart(e) {
+      e.stopPropagation();
       e.currentTarget.classList.add('dragging');
+      draggedColId = null;
       dragData = {
         cardId: e.currentTarget.dataset.cardId,
         sourceColId: e.currentTarget.dataset.colId
@@ -2313,39 +2650,77 @@
 
     function handleDragEnd(e) {
       e.currentTarget.classList.remove('dragging');
-      document.querySelectorAll('.column.drop-active').forEach(el => el.classList.remove('drop-active'));
+      clearDropIndicators();
       dragData = null;
     }
 
     function handleDragOver(e) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      e.currentTarget.classList.add('drop-active');
+      const colEl = e.currentTarget;
+
+      if (draggedColId) {
+        if (colEl.dataset.colId === draggedColId) return;
+        const rect = colEl.getBoundingClientRect();
+        const isAfter = e.clientX > rect.left + rect.width / 2;
+
+        clearDropIndicators();
+        colEl.classList.add(isAfter ? 'col-drop-after' : 'col-drop-before');
+        return;
+      }
+
+      if (dragData) {
+        clearDropIndicators();
+        colEl.classList.add('drop-active');
+        const target = getCardDropTarget(colEl, e.clientY, dragData.cardId);
+        if (target.cardEl) {
+          target.cardEl.classList.add(target.insertAfter ? 'card-drop-after' : 'card-drop-before');
+        }
+      }
     }
 
     function handleDragLeave(e) {
       if (!e.currentTarget.contains(e.relatedTarget)) {
-        e.currentTarget.classList.remove('drop-active');
+        e.currentTarget.classList.remove('drop-active', 'col-drop-before', 'col-drop-after');
+        e.currentTarget.querySelectorAll('.card').forEach(el => {
+          el.classList.remove('card-drop-before', 'card-drop-after');
+        });
       }
     }
 
     function handleDrop(e) {
-	  e.preventDefault();
-	  e.currentTarget.classList.remove('drop-active');
-	  if (!dragData) return;
+      e.preventDefault();
+      const colEl = e.currentTarget;
+      const targetColId = colEl.dataset.colId;
 
-	  let data;
-	  try {
-		data = JSON.parse(e.dataTransfer.getData('text/plain'));
-	  } catch (err) {
-		return;
-	  }
+      if (draggedColId) {
+        const rect = colEl.getBoundingClientRect();
+        const isAfter = e.clientX > rect.left + rect.width / 2;
+        const sourceId = draggedColId;
+        handleColDragEnd();
+        reorderColumnByDrop(sourceId, targetColId, isAfter);
+        return;
+      }
 
-	  const targetColId = e.currentTarget.dataset.colId;
-	  if (!data || data.sourceColId === targetColId) return;
+      if (!dragData) {
+        clearDropIndicators();
+        return;
+      }
 
-	  moveCardToColumn(data.sourceColId, data.cardId, targetColId);
-	}
+      let data;
+      try {
+        data = JSON.parse(e.dataTransfer.getData('text/plain'));
+      } catch (err) {
+        clearDropIndicators();
+        return;
+      }
+
+      const target = getCardDropTarget(colEl, e.clientY, data.cardId);
+      clearDropIndicators();
+      if (!data) return;
+
+      moveCardWithPosition(data.sourceColId, data.cardId, targetColId, target.targetCardId, target.insertAfter);
+    }
 
     /* =========================================
        SECTION: FILTERS & STATS
@@ -2369,7 +2744,7 @@
       let total = 0, done = 0, overdue = 0, dueSoon = 0, archived = 0;
 
       state.columns.forEach(col => {
-        const isDoneCol = isDoneColumn(col.title);
+        const isDoneCol = isDoneColumn(col);
         col.cards.forEach(c => {
           if (c.archived) {
             archived++;
